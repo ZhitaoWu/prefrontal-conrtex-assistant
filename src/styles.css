@@ -71,3 +71,81 @@ input, select, textarea {
   padding: 10px 14px;
 }
 .tabbar button.active { color: var(--primary); font-weight: 600; border-bottom: 2px solid var(--primary); }
+
+/* ===== 训练界面 ===== */
+.train-fullscreen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  z-index: 50;
+}
+.train-timer { font-size: 56px; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+
+.breath-circle {
+  width: 90px; height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--primary-soft), var(--primary));
+  opacity: 0.85;
+  transform: scale(0.9);
+}
+.breath-circle.small { width: 60px; height: 60px; }
+
+.level-btn, .mode-btn { display: block; width: 100%; margin-bottom: 8px; padding: 12px; }
+.level-btn.current { outline: 3px solid var(--primary-soft); font-weight: 600; }
+
+.closing { text-align: center; }
+.rating-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.rate-btn { min-width: 44px; }
+.rate-btn.picked { background: var(--primary); color: #fff; }
+
+/* Go/No-Go 与 SART */
+.gng-stim, .sart-digit {
+  font-size: 64px;
+  font-weight: 600;
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gng-stim.cue { color: var(--warn); }
+
+/* 情绪 */
+.coarse-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.coarse-btn { background: var(--card); color: var(--primary); margin-bottom: 6px; }
+
+/* 我的 */
+.cue-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--primary-soft); color: var(--primary);
+  border-radius: 999px; padding: 4px 10px; margin: 0 6px 6px 0;
+}
+.cue-del { border: none; background: none; color: var(--primary); cursor: pointer; font-size: 16px; }
+.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.plan-row label { display: flex; gap: 6px; align-items: flex-start; }
+
+/* 冲动冲浪全局入口 */
+#urge-fab {
+  position: fixed;
+  right: 16px; bottom: 16px;
+  border-radius: 999px;
+  background: var(--warn);
+  border-color: var(--warn);
+  padding: 10px 16px;
+  z-index: 60;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+}
+#urge-overlay {
+  position: fixed; inset: 0;
+  background: rgba(247,248,250,0.96);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 70; padding: 16px;
+}
+.urge-card { max-width: 420px; width: 100%; }
+
+details summary { cursor: pointer; }
+ul { padding-left: 18px; }

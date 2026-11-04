@@ -1,0 +1,99 @@
+import { describe, it, expect } from 'vitest';
+import { loadState, saveState, createStore, exportJson, SCHEMA_VERSION, defaultState } from '../src/core/store';
+import { ENV_AUDIT_ITEMS, IFTHEN_TEMPLATES, DEFAULT_CUES } from '../src/core/seed';
+
+class MemoryStorage implements Storage {
+  map = new Map<string, string>();
+  get length() { return this.map.size; }
+  clear() { this.map.clear(); }
+  getItem(k: string) { return this.map.has(k) ? this.map.get(k)! : null; }
+  key(i: number) { return [...this.map.keys()][i] ?? null; }
+  removeItem(k: string) { this.map.delete(k); }
+  setItem(k: string, v: string) { this.map.set(k, v); }
+}
+
+describe('seed 预置数据', () => {
+  it('环境审计 15 项，每项有 id/title/category', () => {
+    expect(ENV_AUDIT_ITEMS.length).toBe(15);
+    expect(ENV_AUDIT_ITEMS.every(i => i.id && i.title && i.category)).toBe(true);
+    expect(new Set(ENV_AUDIT_ITEMS.map(i => i.id)).size).toBe(15);
+  });
+  it('if-then 模板 8 个，含触发与行动', () => {
+    expect(IFTHEN_TEMPLATES.length).toBe(8);
+    expect(IFTHEN_TEMPLATES.every(t => t.trigger.length > 0 && t.action.length > 0)).toBe(true);
+  });
+  it('默认线索 8 个常见高刺激 App/游戏', () => {
+    expect(DEFAULT_CUES.length).toBe(8);
+    expect(DEFAULT_CUES.every(c => c.name.length > 0)).toBe(true);
+  });
+});
+
+describe('loadState / saveState', () => {
+  it('无数据返回默认态：未引导、第 1 档、rich 反馈、审计未做', () => {
+    const s = loadState(new MemoryStorage());
+    expect(s.profile.onboarded).toBe(false);
+    expect(s.profile.ladderLevel).toBe(1);
+    expect(s.profile.quietMode).toBe('rich');
+    expect(s.envAudit.length).toBe(15);
+    expect(s.envAudit.every(i => !i.done)).toBe(true);
+    expect(s.cues.length).toBe(8);
+    expect(s.contract).toBeNull();
+  });
+
+  it('roundtrip：save 后 load 等值', () => {
+    const st = new MemoryStorage();
+    const s = defaultState();
+    s.profile.ladderLevel = 3;
+    s.ladderSessions.push({
+      id: 'x', mode: 'real', level: 3, plannedSec: 300, actualSec: 300,
+      status: 'completed', rating: 4, taskNote: '读文献', startedAt: 1, endedAt: 301_000,
+    });
+    saveState(st, s);
+    const loaded = loadState(st);
+    expect(loaded.profile.ladderLevel).toBe(3);
+    expect(loaded.ladderSessions.length).toBe(1);
+    expect(loaded.ladderSessions[0]!.taskNote).toBe('读文献');
+  });
+
+  it('损坏 JSON：返回默认态，并把原始内容备份', () => {
+    const st = new MemoryStorage();
+    st.setItem('focusladder:state', '{oops not json');
+    const s = loadState(st);
+    expect(s.profile.onboarded).toBe(false);
+    expect(st.getItem('focusladder:backup')).toBe('{oops not json');
+  });
+
+  it('保存的数据带 schemaVersion', () => {
+    const st = new MemoryStorage();
+    saveState(st, defaultState());
+    const raw = JSON.parse(st.getItem('focusladder:state')!) as { schemaVersion: number };
+    expect(raw.schemaVersion).toBe(SCHEMA_VERSION);
+  });
+});
+
+describe('createStore', () => {
+  it('setState 触发订阅；退订后不再触发', () => {
+    const store = createStore(defaultState());
+    let calls = 0;
+    const off = store.subscribe(() => calls++);
+    store.setState(s => ({ ...s, profile: { ...s.profile, ladderLevel: 5 } }));
+    expect(store.getState().profile.ladderLevel).toBe(5);
+    expect(calls).toBe(1);
+    off();
+    store.setState(s => s);
+    expect(calls).toBe(1);
+  });
+});
+
+describe('exportJson', () => {
+  it('输出含 app/version/exportedAt/data 的合法 JSON', () => {
+    const s = defaultState();
+    const parsed = JSON.parse(exportJson(s)) as {
+      app: string; version: number; exportedAt: string; data: typeof s;
+    };
+    expect(parsed.app).toBe('focusladder');
+    expect(parsed.version).toBe(SCHEMA_VERSION);
+    expect(typeof parsed.exportedAt).toBe('string');
+    expect(parsed.data.profile.ladderLevel).toBe(1);
+  });
+});

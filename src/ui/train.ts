@@ -1,7 +1,6 @@
 // 训练 tab：专注阶梯 + 冲动刹车入口（PRODUCT-SPEC §2 训练层）
 import { renderLadder } from './ladder';
 import { renderGoNoGo } from './gonogo';
-import { showTab } from './app';
 import { getState } from './store-binding';
 import { LADDER_LEVELS } from '../core/ladder';
 
@@ -23,12 +22,16 @@ export function renderTrain(root: HTMLElement): void {
     </div>`;
 
   const main = root;
+  const backToTrainHome = (): void => {
+    main.innerHTML = '';
+    renderTrain(main);
+  };
   root.querySelector('#go-ladder')!.addEventListener('click', () => {
     main.innerHTML = '';
-    renderLadder(main, () => showTab('today'));
+    renderLadder(main, backToTrainHome);
   });
   root.querySelector('#go-gonogo')!.addEventListener('click', () => {
     main.innerHTML = '';
-    renderGoNoGo(main, () => showTab('today'));
+    renderGoNoGo(main, backToTrainHome);
   });
 }

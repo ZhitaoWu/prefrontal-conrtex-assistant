@@ -3,7 +3,8 @@
 // 任何禁用短语出现即失败——防止夸大宣称悄悄溜进界面。
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { checkText } from '../src/core/banned';
 
 function walk(dir: string): string[] {
@@ -19,7 +20,7 @@ function walk(dir: string): string[] {
 
 describe('全量文案红线扫描', () => {
   it('src 与 index.html 无任何禁用短语', () => {
-    const root = join(__dirname, '..');
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..');
     const files = [
       ...walk(join(root, 'src')).filter(f => !f.endsWith('banned.ts')),
       join(root, 'index.html'),

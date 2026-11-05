@@ -22,9 +22,17 @@ html, body {
   font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-size: 16px;
   line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
 }
 
-#app { max-width: 720px; margin: 0 auto; padding: 16px; }
+body {
+  overscroll-behavior-y: contain;           /* 防下拉刷新误触 */
+  touch-action: manipulation;               /* 消除双击缩放延迟 */
+}
+
+#app { max-width: 720px; margin: 0 auto; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+
+button, input, select, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 .card {
   background: var(--card);
@@ -83,6 +91,9 @@ input, select, textarea {
   justify-content: center;
   gap: 18px;
   z-index: 50;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .train-timer { font-size: 56px; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
 
@@ -111,8 +122,19 @@ input, select, textarea {
   display: flex;
   align-items: center;
   justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .gng-stim.cue { color: var(--warn); }
+
+/* 移动端小屏：反应任务字号与按钮间距收敛 */
+@media (max-width: 480px) {
+  #app { padding-left: 12px; padding-right: 12px; }
+  .card { padding: 14px; }
+  .gng-stim, .sart-digit { font-size: 52px; min-height: 76px; }
+  .train-timer { font-size: 44px; }
+  .tabbar button { padding: 10px 10px; }
+}
 
 /* 情绪 */
 .coarse-row { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -1,7 +1,7 @@
 // 专注阶梯 Service Worker：极简离线缓存（零依赖手写，无第三方库）
 // 策略：导航请求网络优先（失败回退缓存 index.html）；同源静态资源缓存优先。
 // 仅在生产构建下注册（见 src/main.ts）。
-const CACHE = 'focusladder-v1';
+const CACHE = 'focusladder-v2';
 const PRECACHE = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

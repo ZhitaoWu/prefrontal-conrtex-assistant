@@ -5,6 +5,7 @@ import { lapseRestartRate } from '../core/stats';
 import { exportJson } from '../core/store';
 import { renderScience } from './science';
 import { showTab } from './app';
+import { applyTheme } from '../main';
 import type { LapseTrigger } from '../core/types';
 
 const TRIGGERS: { id: LapseTrigger; label: string }[] = [
@@ -77,6 +78,15 @@ export function renderMine(root: HTMLElement): void {
     </div>
 
     <div class="card">
+      <b>外观</b>
+      <select id="theme-select" style="margin-top:6px">
+        <option value="">跟随系统</option>
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
+      </select>
+    </div>
+
+    <div class="card">
       <b>科学与边界</b>
       <button class="secondary" id="science-btn" style="margin-top:6px">查看依据与免责声明</button>
     </div>
@@ -86,6 +96,16 @@ export function renderMine(root: HTMLElement): void {
   renderPlanList(root);
   renderAuditList(root);
   if (s.contract != null) (root.querySelector('#contract-intensity') as HTMLSelectElement).value = s.contract.intensity;
+
+  // 外观主题
+  const themeSelect = root.querySelector<HTMLSelectElement>('#theme-select')!;
+  themeSelect.value = localStorage.getItem('focusladder:theme') ?? '';
+  themeSelect.addEventListener('change', () => {
+    const theme = themeSelect.value;
+    if (theme === 'light' || theme === 'dark') localStorage.setItem('focusladder:theme', theme);
+    else localStorage.removeItem('focusladder:theme');
+    applyTheme(theme);
+  });
 
   // 契约
   root.querySelector('#contract-save')!.addEventListener('click', () => {

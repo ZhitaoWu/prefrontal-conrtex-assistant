@@ -31,9 +31,10 @@ test('引导模式：启动界面正确，提前结束记录 abandoned 且不清
   await page.getByRole('button', { name: /第 1 档/ }).click();
   await page.getByRole('button', { name: /引导模式 · 呼吸锚定/ }).click();
 
-  // 训练界面：呼吸圆 + 计时器 2:00
+  // 训练界面：呼吸圆 + 计时器 2:00 + 相位文字
   await expect(page.locator('#breath-circle')).toBeVisible();
   await expect(page.locator('#timer')).toHaveText('2:00');
+  await expect(page.locator('#phase-label')).toContainText('吸气');
 
   // 提前结束：confirm 接受 → 闭合仪式（fake clock 下需 fastForward 推进 10 秒倒计时）→ 评分
   page.on('dialog', d => d.accept());

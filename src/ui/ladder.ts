@@ -5,7 +5,7 @@
 import { LADDER_LEVELS, COMPLETIONS_TO_ADVANCE, canAdvance, recommendNext, summarizeSessions } from '../core/ladder';
 import type { LadderMode, LadderSession } from '../core/types';
 import { getState, commit, uid } from './store-binding';
-import { createBreathGuide } from './breath-guide';
+import { createBreathGuide, BREATH_PHASE_LABELS } from './breath-guide';
 import { breathCue, softChime, ensureCtx } from '../audio';
 
 export function renderLadder(root: HTMLElement, done: () => void): void {
@@ -92,6 +92,7 @@ function startSession(root: HTMLElement, level: number, mode: LadderMode, done: 
     <div class="train-fullscreen">
       ${mode === 'guided' ? '<div class="breath-circle" id="breath-circle"></div>' : ''}
       <div class="train-timer" id="timer">${LADDER_LEVELS[level - 1]}:00</div>
+      ${mode === 'guided' ? '<div class="phase-label" id="phase-label"></div>' : ''}
       ${mode === 'real' ? `<div class="dim" id="task-show">${taskNote ?? ''}</div>` : ''}
       <p class="dim" id="train-hint">${mode === 'guided' ? '跟随呼吸。走神了，知道了，轻轻回来。' : '去做你宣告的事，这里只负责计时。'}</p>
       <button class="secondary" id="quit">提前结束</button>
@@ -99,6 +100,7 @@ function startSession(root: HTMLElement, level: number, mode: LadderMode, done: 
 
   const timerEl = root.querySelector<HTMLElement>('#timer')!;
   const circle = root.querySelector<HTMLElement>('#breath-circle');
+  const phaseLabel = root.querySelector<HTMLElement>('#phase-label');
 
   const guide = createBreathGuide(
     (phase, phaseSec) => {
@@ -108,6 +110,13 @@ function startSession(root: HTMLElement, level: number, mode: LadderMode, done: 
         if (phase === 'in') circle.style.transform = 'scale(1.6)';
         else if (phase === 'hold') circle.style.transform = 'scale(1.6)';
         else circle.style.transform = 'scale(0.9)';
+      }
+      if (phaseLabel != null) {
+        phaseLabel.textContent = BREATH_PHASE_LABELS[phase];
+        phaseLabel.style.animationDuration = `${phaseSec}s`;
+        phaseLabel.classList.remove('phase-fade');
+        void phaseLabel.offsetWidth; // 重触发淡入动画
+        phaseLabel.classList.add('phase-fade');
       }
     },
     (elapsedSec) => {

@@ -3,7 +3,7 @@
 
 import type { UrgeSurf } from '../core/types';
 import { commit } from './store-binding';
-import { createBreathGuide } from './breath-guide';
+import { createBreathGuide, BREATH_PHASE_LABELS } from './breath-guide';
 import { breathCue, ensureCtx } from '../audio';
 
 export function mountUrgeSurfButton(root: HTMLElement): void {
@@ -38,16 +38,25 @@ function startSurf(overlay: HTMLElement, before: number): void {
     <div class="card urge-card">
       <div class="breath-circle small" id="surf-circle"></div>
       <div class="train-timer" id="surf-timer">90</div>
+      <div class="phase-label urge" id="surf-phase"></div>
       <p class="dim">跟着呼吸。看着那股冲动——它现在在哪里？有多强？只是看着。</p>
     </div>`;
 
   const circle = overlay.querySelector<HTMLElement>('#surf-circle')!;
   const timerEl = overlay.querySelector<HTMLElement>('#surf-timer')!;
+  const phaseLabel = overlay.querySelector<HTMLElement>('#surf-phase')!;
   const guide = createBreathGuide(
     (phase, phaseSec) => {
       breathCue(phase);
       circle.style.transition = `transform ${phaseSec}s ease-in-out`;
       circle.style.transform = phase === 'in' ? 'scale(1.5)' : phase === 'hold' ? 'scale(1.5)' : 'scale(0.9)';
+      if (phaseLabel != null) {
+        phaseLabel.textContent = BREATH_PHASE_LABELS[phase];
+        phaseLabel.style.animationDuration = `${phaseSec}s`;
+        phaseLabel.classList.remove('phase-fade');
+        void phaseLabel.offsetWidth;
+        phaseLabel.classList.add('phase-fade');
+      }
     },
     (elapsed) => {
       const remain = 90 - elapsed;

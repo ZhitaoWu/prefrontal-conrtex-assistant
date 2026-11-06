@@ -41,7 +41,7 @@ test('趋势、失手记录与数据导出', async ({ page }) => {
   await expect(page.getByText('SART 状态分').first()).toBeVisible();
   await expect(page.getByText('专注阶梯档位轨迹')).toBeVisible();
   await expect(page.getByText(/失手后 24 小时内重启训练：/)).toBeVisible();
-  await expect(page.locator('svg polyline').first()).toBeVisible();
+  await expect(page.locator('svg path').first()).toBeVisible();
 
   // 我的：失手记录一条 + 导出 JSON
   await page.getByRole('button', { name: '我的', exact: true }).click();

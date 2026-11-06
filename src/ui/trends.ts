@@ -1,27 +1,10 @@
 // 趋势页：真实世界指标为主证 + 每日 SART 入口（PRODUCT-SPEC §3.6）
 import { dailyCounts, lapseRestartRate, rolling7Completion } from '../core/stats';
 import { granularityThisWeek } from '../core/emotions';
+import { renderSparkline } from '../core/sparkline';
 import { getState } from './store-binding';
 import { renderSart, sartDoneToday } from './sart';
 import { showTab } from './app';
-
-/** 极简 SVG sparkline（无依赖，自绘） */
-export function sparkline(values: number[], width = 300, height = 48): string {
-  if (values.length === 0) return `<span class="dim">还没有数据</span>`;
-  const max = Math.max(...values, 1);
-  const min = Math.min(...values, 0);
-  const span = max - min || 1;
-  const pts = values
-    .map((v, i) => {
-      const x = (i / Math.max(values.length - 1, 1)) * (width - 4) + 2;
-      const y = height - 4 - ((v - min) / span) * (height - 8);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-  return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">
-    <polyline points="${pts}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>
-  </svg>`;
-}
 
 function dayIndexOf(ts: number, now: Date, days: number): number {
   const counts = dailyCounts([{ ts }], now, days);
@@ -72,13 +55,13 @@ export function renderTrends(root: HTMLElement): void {
 
     <div class="card">
       <b>SART 状态分</b>${baseline != null ? ` <span class="dim">（基线 ${baseline}）</span>` : ''}
-      <div style="margin-top:6px">${sparkline(sartByDay.map(v => v ?? 0))}</div>
+      <div style="margin-top:6px">${renderSparkline(sartByDay.map(v => v ?? 0), { gradId: 'g-sart', label: 'SART 状态分趋势' })}</div>
       <p class="dim">看趋势，不看单点。基线只是起点参照。</p>
     </div>
 
     <div class="card">
       <b>专注阶梯档位轨迹</b>
-      <div style="margin-top:6px">${sparkline(levelByDay.map(v => v ?? 0))}</div>
+      <div style="margin-top:6px">${renderSparkline(levelByDay.map(v => v ?? 0), { gradId: 'g-level', label: '阶梯档位趋势' })}</div>
       <p class="dim">每个点 = 当天完成的最高档。上坡就是恢复的证据。</p>
     </div>
 
@@ -94,8 +77,8 @@ export function renderTrends(root: HTMLElement): void {
 
     <div class="card">
       <b>每日完成块数 / 失手</b>
-      <div style="margin-top:6px">${sparkline(sessionCounts)}</div>
-      <div style="margin-top:4px">${sparkline(lapseCounts)}</div>
+      <div style="margin-top:6px">${renderSparkline(sessionCounts, { gradId: 'g-sessions', label: '每日完成块数' })}</div>
+      <div style="margin-top:4px">${renderSparkline(lapseCounts, { gradId: 'g-lapses', label: '每日失手次数' })}</div>
       <p class="dim">上：完成的专注块；下：失手次数。允许波动——中断不清零。</p>
     </div>
   `;

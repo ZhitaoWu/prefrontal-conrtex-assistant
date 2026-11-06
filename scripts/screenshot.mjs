@@ -62,4 +62,19 @@ await page.screenshot({ path: `${OUT}/training-night.png` });
 console.log('training-night.png ✓');
 await ctx.close();
 
+// 趋势页（sparkline 渐变面积）
+const ctxT = await browser.newContext({ viewport: { width: 390, height: 900 }, colorScheme: 'light' });
+const pageT = await ctxT.newPage();
+await pageT.addInitScript(([state]) => {
+  localStorage.setItem('focusladder:state', JSON.stringify(state));
+  localStorage.removeItem('focusladder:theme');
+}, [STATE]);
+await pageT.goto(BASE);
+await pageT.waitForTimeout(400);
+await pageT.getByRole('button', { name: '趋势', exact: true }).click();
+await pageT.waitForTimeout(400);
+await pageT.screenshot({ path: `${OUT}/trends.png` });
+console.log('trends.png ✓');
+await ctxT.close();
+
 await browser.close();

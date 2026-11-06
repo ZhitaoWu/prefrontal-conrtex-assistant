@@ -1,0 +1,48 @@
+import { describe, it, expect } from 'vitest';
+import { smoothPath, renderSparkline } from '../src/core/sparkline';
+
+describe('smoothPath（Catmull-Rom → 三次贝塞尔平滑）', () => {
+  it('生成 M 起点与 C 贝塞尔段', () => {
+    const pts = [{ x: 0, y: 10 }, { x: 10, y: 5 }, { x: 20, y: 12 }];
+    const d = smoothPath(pts);
+    expect(d.startsWith('M')).toBe(true);
+    expect(d).toContain('C');
+  });
+
+  it('少于 2 点时退化为单点 M', () => {
+    expect(smoothPath([{ x: 5, y: 5 }])).toBe('M 5 5');
+    expect(smoothPath([])).toBe('');
+  });
+});
+
+describe('renderSparkline', () => {
+  it('包含平滑路径、渐变面积填充与 defs', () => {
+    const svg = renderSparkline([3, 5, 4, 8, 7], { gradId: 'g1' });
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('C');                    // 平滑曲线
+    expect(svg).toContain('linearGradient');       // 渐变定义
+    expect(svg).toContain('url(#g1)');             // 面积填充引用
+    expect(svg).toContain('Z');                    // 面积路径闭合
+    expect(svg).toContain('role="img"');
+  });
+
+  it('空数据返回占位文本；单点也安全渲染', () => {
+    expect(renderSparkline([])).toContain('还没有数据');
+    const single = renderSparkline([4], { gradId: 'g2' });
+    expect(single).toContain('<svg');
+  });
+
+  it('全相同值不产生除零（span 兜底）', () => {
+    const svg = renderSparkline([5, 5, 5, 5], { gradId: 'g3' });
+    expect(svg).toContain('<svg');
+    expect(svg).not.toContain('NaN');
+    expect(svg).not.toContain('Infinity');
+  });
+
+  it('每个实例的渐变 id 可自定义（同页多图不冲突）', () => {
+    const a = renderSparkline([1, 2], { gradId: 'ga' });
+    const b = renderSparkline([2, 1], { gradId: 'gb' });
+    expect(a).toContain('ga');
+    expect(b).toContain('gb');
+  });
+});

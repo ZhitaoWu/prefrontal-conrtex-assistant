@@ -63,6 +63,17 @@ describe('loadState / saveState', () => {
     expect(st.getItem('focusladder:backup')).toBe('{oops not json');
   });
 
+  it('v1 数据迁移：无 bedtimeLogs 字段时补默认空数组', () => {
+    const st = new MemoryStorage();
+    const v1 = defaultState() as unknown as Record<string, unknown>;
+    delete v1.bedtimeLogs;
+    v1.profile = { onboarded: true, ladderLevel: 2, quietMode: 'fading' };
+    st.setItem('focusladder:state', JSON.stringify({ schemaVersion: 1, data: v1 }));
+    const s = loadState(st);
+    expect(s.bedtimeLogs).toEqual([]);
+    expect(s.profile.ladderLevel).toBe(2);   // 其余字段不受迁移影响
+  });
+
   it('保存的数据带 schemaVersion', () => {
     const st = new MemoryStorage();
     saveState(st, defaultState());

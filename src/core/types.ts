@@ -89,6 +89,13 @@ export interface CueItem {
   name: string;                   // 用户自述的成瘾线索（App/游戏名）
 }
 
+export interface BedtimeLog {
+  date: string;                   // 'YYYY-MM-DD' 该夜归属的日历日
+  actualLightsOut?: string;       // 实际熄灯时间 HH:MM（自报）
+  winddownMin?: number;           // 助眠呼吸/断屏实际进行分钟
+  oneThing?: string;              // "明日一事"
+}
+
 export interface SelfRatings {
   focus: number;                  // 1-5 自评
   emotion: number;
@@ -116,4 +123,5 @@ export interface AppState {
   lapses: Lapse[];
   foundation: Foundation[];
   cues: CueItem[];
+  bedtimeLogs: BedtimeLog[];
 }

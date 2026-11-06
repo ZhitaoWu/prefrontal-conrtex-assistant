@@ -1,10 +1,10 @@
 // Store 与持久化（PRODUCT-SPEC §4/§5）
 // 数据 100% 本地（localStorage），版本化 schema；损坏数据不丢失（备份键）。
 
-import type { AppState } from './types';
+import type { AppState, BedtimeLog } from './types';
 import { ENV_AUDIT_ITEMS, DEFAULT_CUES } from './seed';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const STORAGE_KEY = 'focusladder:state';
 export const BACKUP_KEY = 'focusladder:backup';
 
@@ -22,6 +22,7 @@ export function defaultState(): AppState {
     lapses: [],
     foundation: [],
     cues: DEFAULT_CUES.map(c => ({ ...c })),
+    bedtimeLogs: [],
   };
 }
 
@@ -45,8 +46,10 @@ export function loadState(storage: Storage): AppState {
     storage.setItem(BACKUP_KEY, raw);
     return defaultState();
   }
-  // v0（无版本字段）→ v1：字段兼容，直接采用并补版本
-  return p.data as AppState;
+  // 版本迁移：逐级补齐新增字段（v1 → v2：bedtimeLogs）
+  const data = p.data as AppState & { bedtimeLogs?: BedtimeLog[] };
+  if (data.bedtimeLogs == null) data.bedtimeLogs = [];
+  return data;
 }
 
 export function saveState(storage: Storage, s: AppState): void {

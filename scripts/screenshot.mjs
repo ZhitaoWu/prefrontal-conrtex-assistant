@@ -77,4 +77,20 @@ await pageT.screenshot({ path: `${OUT}/trends.png` });
 console.log('trends.png ✓');
 await ctxT.close();
 
+// 睡前模式视图
+const ctxB = await browser.newContext({ viewport: { width: 390, height: 900 }, colorScheme: 'light' });
+const pageB = await ctxB.newPage();
+await pageB.addInitScript(([state]) => {
+  localStorage.setItem('focusladder:state', JSON.stringify(state));
+  localStorage.removeItem('focusladder:theme');
+}, [STATE]);
+await pageB.goto(BASE);
+await pageB.waitForTimeout(400);
+await pageB.getByRole('button', { name: '训练', exact: true }).click();
+await pageB.getByRole('button', { name: '进入睡前模式' }).click();
+await pageB.waitForTimeout(400);
+await pageB.screenshot({ path: `${OUT}/bedtime.png` });
+console.log('bedtime.png ✓');
+await ctxB.close();
+
 await browser.close();

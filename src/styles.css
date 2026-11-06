@@ -228,6 +228,28 @@ select option { color: #23303c; background: #fff; }
 }
 .breath-circle.small { width: 64px; height: 64px; }
 
+/* 睡前模式卡片：夜空缩影 */
+.bedtime-card {
+  background: linear-gradient(135deg, rgba(22, 48, 75, 0.94), rgba(28, 58, 92, 0.9));
+  border-color: rgba(122, 167, 212, 0.3);
+  color: rgba(226, 238, 248, 0.96);
+}
+.bedtime-card .dim { color: rgba(214, 228, 240, 0.72); }
+.bedtime-card button.secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(226, 238, 248, 0.9);
+}
+.bedtime-card .mode-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #eaf2f9;
+  box-shadow: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.bedtime-card .mode-btn:hover { box-shadow: 0 4px 14px rgba(122, 167, 212, 0.25); }
+
 /* 呼吸相位文字：随相位淡入（时长由 JS 按相位秒数设定） */
 .phase-label {
   color: rgba(214, 228, 240, 0.88);

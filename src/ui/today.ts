@@ -1,9 +1,11 @@
 // 今日页：4 张卡片 + 退出引导（PRODUCT-SPEC §3.7 界面纪律）
 import { rolling7Completion, foundationFactor } from '../core/stats';
 import { LADDER_LEVELS } from '../core/ladder';
+import { bedtimeAdvice, isEveningNow } from '../core/bedtime';
 import { getState, commit, todayKey } from './store-binding';
 import { sartDoneToday } from './sart';
 import { showTab } from './app';
+import { renderBedtime } from './bedtime';
 import type { Foundation } from '../core/types';
 
 export function renderToday(root: HTMLElement): void {
@@ -15,8 +17,17 @@ export function renderToday(root: HTMLElement): void {
     x => x.status === 'completed' && new Date(x.startedAt).toDateString() === new Date().toDateString(),
   );
   const doneSart = sartDoneToday();
+  const isEvening = isEveningNow(new Date());
+  const advice = isEvening ? bedtimeAdvice(s.bedtimeLogs, new Date()) : null;
 
   root.innerHTML = `
+    ${isEvening && advice != null ? `
+    <div class="card bedtime-card">
+      <b>🌙 睡前模式</b>
+      <p class="dim" style="margin:6px 0 8px; color:rgba(214,228,240,0.72)">今晚建议 <b style="color:#9fc2e2">${advice.adviceHM}</b> 放下手机。21 点了，一天的屏幕到此为止。</p>
+      <button id="t-bedtime">进入睡前模式</button>
+    </div>` : ''}
+
     <div class="card">
       <b>地基</b> · 昨晚睡眠与今日运动
       <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center">
@@ -93,6 +104,12 @@ export function renderToday(root: HTMLElement): void {
   }
   sleepSel.addEventListener('change', saveFoundation);
   exSel.addEventListener('change', saveFoundation);
+
+  const bedtimeBtn = root.querySelector('#t-bedtime');
+  bedtimeBtn?.addEventListener('click', () => {
+    root.innerHTML = '';
+    renderBedtime(root, () => showTab('today'));
+  });
 
   root.querySelector('#t-sart')!.addEventListener('click', () => showTab('trends'));
   root.querySelector('#t-train')!.addEventListener('click', () => showTab('train'));

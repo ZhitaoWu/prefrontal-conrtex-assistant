@@ -20,16 +20,16 @@ test('首次启动完成引导并进入主界面', async ({ page }) => {
   await expect(next).toBeEnabled();
   await next.click();
 
-  // SART 基线：开始 → 出现数字 → 提前结束也算完成
+  // SART 基线：开始 → 出现数字 → 提前结束 → 未完成路径（不污染记录）→ 稍后再说
   await page.getByRole('button', { name: '开始' }).click();
   await expect(page.locator('#sart-digit')).toBeVisible();
   await page.waitForTimeout(2500); // 等第一个数字渲染
   await page.locator('#sart-quit').click();
-  await expect(page.getByText('测量完成')).toBeVisible();
-  await page.getByRole('button', { name: '好的' }).click();
+  await expect(page.getByText('本次未完成')).toBeVisible();
+  await page.getByRole('button', { name: '稍后再说' }).click();
 
-  // 基线完成 → 主界面
-  await expect(page.getByText('基线已建立')).toBeVisible();
+  // 准备就绪 → 主界面
+  await expect(page.getByText('准备就绪')).toBeVisible();
   await page.getByRole('button', { name: '开始使用' }).click();
 
   // 今日页出现 tab 与地基卡

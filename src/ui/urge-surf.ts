@@ -14,9 +14,14 @@ export function mountUrgeSurfButton(root: HTMLElement): void {
   root.appendChild(btn);
 }
 
+/** 冲浪会话句柄：供退出路径停止引导 */
+let activeGuide: { stop(): void } | null = null;
+
 export function openUrgeSurf(): void {
   const overlay = document.createElement('div');
   overlay.id = 'urge-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
   overlay.innerHTML = `
     <div class="card urge-card">
       <p>冲动来了。先别动——它像浪，会升起，也会落下去。</p>
@@ -24,8 +29,19 @@ export function openUrgeSurf(): void {
       <div class="rating-row">
         ${[2, 4, 6, 8, 10].map(v => `<button class="rate-btn secondary" data-v="${v}">${v}</button>`).join('')}
       </div>
+      <button class="secondary" id="urge-cancel" style="margin-top:10px">先退出</button>
     </div>`;
   document.body.appendChild(overlay);
+
+  const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  function close(): void {
+    activeGuide?.stop();
+    activeGuide = null;
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+  }
+  overlay.querySelector('#urge-cancel')!.addEventListener('click', close);
 
   overlay.querySelectorAll<HTMLButtonElement>('.rate-btn').forEach(b => {
     b.addEventListener('click', () => startSurf(overlay, Number(b.dataset.v)));
@@ -40,6 +56,7 @@ function startSurf(overlay: HTMLElement, before: number): void {
       <div class="train-timer" id="surf-timer">90</div>
       <div class="phase-label urge" id="surf-phase"></div>
       <p class="dim">跟着呼吸。看着那股冲动——它现在在哪里？有多强？只是看着。</p>
+      <button class="secondary" id="surf-quit" style="margin-top:10px">结束</button>
     </div>`;
 
   const circle = overlay.querySelector<HTMLElement>('#surf-circle')!;
@@ -67,7 +84,14 @@ function startSurf(overlay: HTMLElement, before: number): void {
       }
     },
   );
+  activeGuide = guide;
   guide.start();
+
+  // 提前结束：同样完成后测（冲动可能已经变化），记录真实结果
+  overlay.querySelector('#surf-quit')!.addEventListener('click', () => {
+    guide.stop();
+    finish(overlay, before);
+  });
 }
 
 function finish(overlay: HTMLElement, before: number): void {

@@ -73,6 +73,33 @@ describe('bedtimeAdvice（递进式提前入睡建议）', () => {
     });
   });
 
+  it('陈旧记录（超过 2 个自然夜）回落默认建议，不虚称"比昨晚提前"', () => {
+    const logs: BedtimeLog[] = [{ date: '2026-06-01', actualLightsOut: '23:20' }];
+    expect(bedtimeAdvice(logs, new Date(2026, 10, 6, 21, 0))).toEqual({
+      adviceHM: '22:30',
+      basis: 'default',
+    });
+    // 昨晚的记录仍有效
+    const fresh: BedtimeLog[] = [
+      { date: '2026-06-01', actualLightsOut: '23:20' },
+      { date: '2026-11-05', actualLightsOut: '23:30' },
+    ];
+    expect(bedtimeAdvice(fresh, new Date(2026, 10, 6, 21, 0))).toEqual({
+      adviceHM: '23:20',
+      basis: 'progressive',
+    });
+  });
+
+  it('同一日期两条记录时结果确定（比较器满足全序）', () => {
+    const logs: BedtimeLog[] = [
+      { date: '2026-11-05', actualLightsOut: '23:50' },
+      { date: '2026-11-05', actualLightsOut: '23:00' },
+    ];
+    const a = bedtimeAdvice([...logs], new Date(2026, 10, 6, 21, 0));
+    const b = bedtimeAdvice([...logs].reverse(), new Date(2026, 10, 6, 21, 0));
+    expect(a).toEqual(b);
+  });
+
   it('只看最近一条有实际熄灯时间的记录', () => {
     const logs: BedtimeLog[] = [
       { date: '2026-11-03', actualLightsOut: '01:30' },

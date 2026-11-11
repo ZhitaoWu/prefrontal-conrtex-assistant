@@ -74,6 +74,46 @@ describe('loadState / saveState', () => {
     expect(s.profile.ladderLevel).toBe(2);   // 其余字段不受迁移影响
   });
 
+  it('合法 JSON 但结构残缺（缺多数数组）时按默认态补齐，不白屏', () => {
+    const st = new MemoryStorage();
+    st.setItem('focusladder:state', JSON.stringify({
+      schemaVersion: 2,
+      data: { profile: { onboarded: true, ladderLevel: 3, quietMode: 'rich' } },   // 缺 12 个字段
+    }));
+    const s = loadState(st);
+    expect(s.profile.onboarded).toBe(true);          // 保留已有值
+    expect(s.profile.ladderLevel).toBe(3);
+    expect(s.ladderSessions).toEqual([]);            // 缺失数组全部补齐
+    expect(s.sart).toEqual([]);
+    expect(s.gonogo).toEqual([]);
+    expect(s.emotionLogs).toEqual([]);
+    expect(s.urgeSurfs).toEqual([]);
+    expect(s.ifThenPlans).toEqual([]);
+    expect(s.envAudit.length).toBe(15);              // 默认审计清单
+    expect(s.contract).toBeNull();
+    expect(s.lapses).toEqual([]);
+    expect(s.foundation).toEqual([]);
+    expect(s.cues.length).toBe(8);
+    expect(s.bedtimeLogs).toEqual([]);
+  });
+
+  it('未来版本数据（schemaVersion 更高）备份后回落默认态', () => {
+    const st = new MemoryStorage();
+    const raw = JSON.stringify({ schemaVersion: 99, data: { profile: { onboarded: true } } });
+    st.setItem('focusladder:state', raw);
+    const s = loadState(st);
+    expect(s.profile.onboarded).toBe(false);         // 回落默认
+    expect(st.getItem('focusladder:backup')).toBe(raw);  // 原始数据备份
+  });
+
+  it('data 为字符串等结构错误时写备份并回落', () => {
+    const st = new MemoryStorage();
+    const raw = JSON.stringify({ schemaVersion: 2, data: 'oops' });
+    st.setItem('focusladder:state', raw);
+    expect(loadState(st).profile.onboarded).toBe(false);
+    expect(st.getItem('focusladder:backup')).toBe(raw);
+  });
+
   it('保存的数据带 schemaVersion', () => {
     const st = new MemoryStorage();
     saveState(st, defaultState());

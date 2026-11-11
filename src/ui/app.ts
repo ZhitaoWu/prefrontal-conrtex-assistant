@@ -24,7 +24,9 @@ let mainEl: HTMLElement | null = null;
 function switchTab(id: TabId): void {
   currentTab = id;
   document.querySelectorAll<HTMLButtonElement>('.tabbar button').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === id);
+    const active = btn.dataset.tab === id;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-current', active ? 'page' : 'false');
   });
   if (mainEl != null) {
     mainEl.innerHTML = '';
@@ -51,12 +53,30 @@ export function mountApp(root: HTMLElement): void {
 function mountMain(root: HTMLElement): void {
   root.innerHTML = '';
 
+  // 数据重置通知：localStorage 曾损坏并被重置时告知用户（不静默清空——信任设计）
+  if (globalThis.localStorage.getItem('focusladder:backup') != null) {
+    const notice = document.createElement('div');
+    notice.className = 'card';
+    notice.style.borderColor = 'var(--warn)';
+    notice.innerHTML = `
+      <b>本地数据曾被重置</b>
+      <p class="dim" style="margin:6px 0 0">之前保存的数据无法读取，应用已从空白开始。原始数据仍保留在浏览器的
+      "focusladder:backup" 存储键中——如需找回，请先导出该键内容再求助恢复。</p>
+      <button class="secondary" id="notice-dismiss" style="margin-top:8px">知道了</button>`;
+    root.appendChild(notice);
+    notice.querySelector('#notice-dismiss')!.addEventListener('click', () => {
+      globalThis.localStorage.removeItem('focusladder:backup');
+      notice.remove();
+    });
+  }
+
   const bar = document.createElement('nav');
   bar.className = 'tabbar';
   for (const t of TABS) {
     const btn = document.createElement('button');
     btn.textContent = t.label;
     btn.dataset.tab = t.id;
+    btn.setAttribute('aria-current', t.id === currentTab ? 'page' : 'false');
     btn.addEventListener('click', () => switchTab(t.id));
     bar.appendChild(btn);
   }

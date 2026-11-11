@@ -33,6 +33,9 @@ export const BREATH_PHASE_LABELS: Record<BreathPhase, string> = {
 export interface BreathGuide {
   start(): void;
   stop(): void;
+  /** 暂停（如页面隐藏）：时间基准冻结，恢复后 elapsed 与相位连续，不归零 */
+  pause(): void;
+  resume(): void;
 }
 
 export function createBreathGuide(
@@ -42,12 +45,15 @@ export function createBreathGuide(
 ): BreathGuide {
   let phaseIdx = 0;
   let phaseStart = 0;
+  let baseT0 = 0;                    // elapsed 基准（start 时刻，随 pause/resume 平移）
   let timer: ReturnType<typeof setTimeout> | null = null;
   let stopped = false;
+  let started = false;
+  let pausedAt = 0;
 
   const PHASE_MS = phases.map(p => p.sec * 1000);
 
-  function loop(t0: number): void {
+  function loop(): void {
     if (stopped) return;
     const now = performance.now();
     const dur = PHASE_MS[phaseIdx]!;
@@ -56,23 +62,40 @@ export function createBreathGuide(
       phaseIdx = (phaseIdx + 1) % phases.length;
       onPhase(phases[phaseIdx]!.phase, phases[phaseIdx]!.sec);
     }
-    onTick?.(Math.floor((now - t0) / 1000));
-    timer = setTimeout(() => loop(t0), 200);
+    onTick?.(Math.floor((now - baseT0) / 1000));
+    timer = setTimeout(loop, 200);
   }
 
   return {
     start() {
+      started = true;
       stopped = false;
-      const t0 = performance.now();
-      phaseStart = t0;
+      baseT0 = performance.now();
+      phaseStart = baseT0;
       phaseIdx = 0;
       onPhase(phases[0]!.phase, phases[0]!.sec);
-      loop(t0);
+      loop();
     },
     stop() {
       stopped = true;
       if (timer != null) clearTimeout(timer);
       timer = null;
+    },
+    pause() {
+      if (!started || stopped) return;
+      stopped = true;
+      pausedAt = performance.now();
+      if (timer != null) clearTimeout(timer);
+      timer = null;
+    },
+    resume() {
+      if (!started || !stopped) return;
+      // 平移两个时间基准：跳过暂停期间，elapsed 与相位均连续、不归零
+      const shift = performance.now() - pausedAt;
+      baseT0 += shift;
+      phaseStart += shift;
+      stopped = false;
+      loop();
     },
   };
 }

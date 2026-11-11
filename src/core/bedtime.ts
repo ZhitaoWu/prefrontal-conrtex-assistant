@@ -3,6 +3,7 @@
 // "明日一事"清空大脑、减少睡前反刍（DMN 压制的对应练习）；4-7-8 助眠呼吸由 UI 层使用 SLEEP_PHASES。
 
 import type { BedtimeLog } from './types';
+import { nightKey } from './dates';
 
 /** 提前递进步长（分钟） */
 const STEP_MIN = 10;
@@ -38,11 +39,18 @@ export interface BedtimeAdvice {
   basis: 'default' | 'progressive' | 'floored';
 }
 
-/** 递进式建议：最近一次实际熄灯时间提前 10 分钟，clamp 到 21:30 下限 */
-export function bedtimeAdvice(logs: BedtimeLog[], _now: Date): BedtimeAdvice {
+/** 递进式建议：最近 2 个自然夜内的实际熄灯时间提前 10 分钟，clamp 到 21:30 下限；陈旧记录回落默认（不虚称"昨晚"） */
+export function bedtimeAdvice(logs: BedtimeLog[], now: Date): BedtimeAdvice {
+  const recent = new Set([nightKey(now, -1), nightKey(now, -2)]);
   const withLights = logs
-    .filter(l => l.actualLightsOut != null)
-    .sort((a, b) => (a.date < b.date ? 1 : -1));       // 日期字符串序 = 时间序
+    .filter(l => l.actualLightsOut != null && recent.has(l.date))
+    .sort((a, b) => {
+      // 全序比较器：日期为主键；同日期按熄灯时间 tie-break（取最晚一次），结果与输入顺序无关
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      const at = a.actualLightsOut ?? '';
+      const bt = b.actualLightsOut ?? '';
+      return at < bt ? 1 : at > bt ? -1 : 0;
+    });
   const last = withLights[0];
   if (last == null || last.actualLightsOut == null) {
     return { adviceHM: DEFAULT_HM, basis: 'default' };
@@ -50,11 +58,4 @@ export function bedtimeAdvice(logs: BedtimeLog[], _now: Date): BedtimeAdvice {
   const target = parseHM(last.actualLightsOut, { deepNightWrap: true }) - STEP_MIN;
   if (target < FLOOR_MIN) return { adviceHM: formatHM(FLOOR_MIN), basis: 'floored' };
   return { adviceHM: formatHM(target), basis: 'progressive' };
-}
-
-/** 今天的日历日键（睡前日志按"夜"归属日期） */
-export function tonightKey(now: Date): string {
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${m}-${d}`;
 }

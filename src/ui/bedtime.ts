@@ -1,16 +1,18 @@
-// 睡前场景模式（PRODUCT-SPEC 迭代批次 4；总结论 C10：睡前是 84.8% 人群的刚需锚点）
+﻿// 睡前场景模式（PRODUCT-SPEC 迭代批次 4；总结论 C10：睡前是 84.8% 人群的刚需锚点）
 // 三件事：递进式入睡建议（提前 10 分钟，渐进而非一步到位）→ 明日一事（清空大脑）→ 4-7-8 助眠呼吸。
-import { bedtimeAdvice, tonightKey, isEveningNow } from '../core/bedtime';
+import { bedtimeAdvice, isEveningNow } from '../core/bedtime';
+import { nightKey } from '../core/dates';
 import { createBreathGuide, BREATH_PHASE_LABELS, SLEEP_PHASES } from './breath-guide';
-import { getState, commit, todayKey } from './store-binding';
+import { getState, commit } from './store-binding';
 import { breathCue, ensureCtx } from '../audio';
+import { escapeHtml } from './escape';
 import type { BedtimeLog } from '../core/types';
 
 export function renderBedtime(root: HTMLElement, done: () => void): void {
   const s = getState();
   const now = new Date();
   const advice = bedtimeAdvice(s.bedtimeLogs, now);
-  const tonight = s.bedtimeLogs.find(l => l.date === todayKey());
+  const tonight = s.bedtimeLogs.find(l => l.date === nightKey(now));
 
   const basisText = advice.basis === 'progressive'
     ? '比昨晚提前 10 分钟，渐进可持续'
@@ -40,13 +42,13 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
     <div class="card">
       <b>明日一事</b>
       <p class="dim" style="margin:6px 0 8px">把明天最重要的一件事写在这里，然后把它从脑子里放出去——睡前反刍是入睡的头号敌人。</p>
-      <input id="bt-onething" placeholder="明天，我最重要的一件事是……" style="width:100%" value="${tonight?.oneThing ?? ''}"/>
+      <input id="bt-onething" placeholder="明天，我最重要的一件事是……" style="width:100%" value="${escapeHtml(tonight?.oneThing ?? '')}"/>
       <button class="secondary" id="bt-save" style="margin-top:8px">写好了，放下</button>
     </div>
 
     <div class="card">
       <b>4-7-8 助眠呼吸</b>
-      <p class="dim" style="margin:6px 0 8px">吸 4 秒、屏 7 秒、缓呼 8 秒。几轮之后副交感神经接管，身体自己会困。</p>
+      <p class="dim" style="margin:6px 0 8px">吸 4 秒、屏 7 秒、缓呼 8 秒。几轮之后身体通常会放松下来，困意更容易到来。</p>
       <div>
         ${[3, 5, 10].map(m => `<button class="mode-btn bt-breath" data-m="${m}">${m} 分钟</button>`).join('')}
       </div>
@@ -57,7 +59,7 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
 
   // 昨晚熄灯记录
   const lightsSel = root.querySelector<HTMLSelectElement>('#bt-lights')!;
-  const yesterdayKey = tonightKey(new Date(now.getTime() - 86_400_000));
+  const yesterdayKey = nightKey(now, -1);   // 昨晚（夜归属语义，DST 安全）
   const yLog = s.bedtimeLogs.find(l => l.date === yesterdayKey);
   if (yLog?.actualLightsOut != null) {
     lightsSel.value = yLog.actualLightsOut;
@@ -81,7 +83,7 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
   root.querySelector('#bt-save')!.addEventListener('click', () => {
     const text = (root.querySelector('#bt-onething') as HTMLInputElement).value.trim();
     commit(st => {
-      const key = todayKey();
+      const key = nightKey(new Date());   // 同一夜统一键
       const logs = [...st.bedtimeLogs];
       const idx = logs.findIndex(l => l.date === key);
       const entry: BedtimeLog = idx >= 0 ? { ...logs[idx]!, oneThing: text || undefined } : { date: key, oneThing: text || undefined };
@@ -162,7 +164,7 @@ function startBreath(root: HTMLElement, minutes: number, done: () => void): void
     guide.stop();
     const winddownMin = Math.max(1, Math.round((Date.now() - startedAt) / 60_000));
     commit(st => {
-      const key = todayKey();
+      const key = nightKey(new Date());   // 同一夜统一键
       const logs = [...st.bedtimeLogs];
       const idx = logs.findIndex(l => l.date === key);
       const entry: BedtimeLog = idx >= 0 ? { ...logs[idx]!, winddownMin } : { date: key, winddownMin };

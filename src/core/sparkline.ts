@@ -1,5 +1,6 @@
 // Sparkline 渲染（纯字符串生成，无 DOM 依赖，可单测）
-// 静谧自然系视觉：Catmull-Rom 平滑曲线 + 渐变面积填充（批次 2 美化）。
+// 静谧自然系视觉：Catmull-Rom 平滑曲线 + 渐变面积填充。
+// 支持 null 断点：无数据日断开（避免把"休息日"画成 0 档/0 分的假凹陷）。
 
 export interface SparklinePoint {
   x: number;
@@ -42,29 +43,59 @@ export function smoothPath(points: SparklinePoint[]): string {
   return d.join(' ');
 }
 
-/** 渲染带渐变面积填充的平滑 sparkline；空数据显示占位文本 */
-export function renderSparkline(values: number[], opts: SparklineOptions = {}): string {
+/** 渲染带渐变面积填充的平滑 sparkline；null = 断点（该日无数据，曲线断开）；全空显示占位文本 */
+export function renderSparkline(values: (number | null)[], opts: SparklineOptions = {}): string {
   const width = opts.width ?? 300;
   const height = opts.height ?? 48;
   const gradId = opts.gradId ?? 'spark';
   const label = opts.label ?? '趋势';
 
-  if (values.length === 0) return `<span class="dim">还没有数据</span>`;
+  const hasData = values.some(v => v != null);
+  if (!hasData) return `<span class="dim">还没有数据</span>`;
 
-  const max = Math.max(...values, 1);
-  const min = Math.min(...values, 0);
+  const numeric = values.filter((v): v is number => v != null);
+  const max = Math.max(...numeric, 1);
+  const min = Math.min(...numeric, 0);
   const span = max - min || 1;
   const n = values.length;
   const stepX = n > 1 ? (width - 8) / (n - 1) : 0;
 
-  const pts: SparklinePoint[] = values.map((v, i) => ({
+  const xy = (v: number, i: number): SparklinePoint => ({
     x: 4 + i * stepX,
     y: height - 6 - ((v - min) / span) * (height - 12),
-  }));
+  });
 
-  const line = smoothPath(pts);
+  // 按 null 分段；每段独立 line + area
   const baseline = (height - 2).toFixed(1);
-  const area = `${line} L ${pts[pts.length - 1]!.x.toFixed(1)} ${baseline} L ${pts[0]!.x.toFixed(1)} ${baseline} Z`;
+  const segs: SparklinePoint[][] = [];
+  let cur: SparklinePoint[] = [];
+  values.forEach((v, i) => {
+    if (v == null) {
+      if (cur.length > 0) segs.push(cur);
+      cur = [];
+    } else {
+      cur.push(xy(v, i));
+    }
+  });
+  if (cur.length > 0) segs.push(cur);
+
+  const parts = segs
+    .filter(seg => seg.length > 0)
+    .map(seg => {
+      const line = smoothPath(seg);
+      const first = seg[0]!;
+      const last = seg[seg.length - 1]!;
+      if (seg.length === 1) {
+        // 单点段：渲染为可见圆点（M 路径无可见描边）
+        return `<circle cx="${first.x.toFixed(1)}" cy="${first.y.toFixed(1)}" r="2.5" fill="var(--primary)" fill-opacity="0.6"/>`;
+      }
+      const area = `${line} L ${last.x.toFixed(1)} ${baseline} L ${first.x.toFixed(1)} ${baseline} Z`;
+      return [
+        `<path d="${area}" fill="url(#${gradId})" stroke="none"/>`,
+        `<path d="${line}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+      ].join('');
+    })
+    .join('');
 
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">
     <defs>
@@ -73,7 +104,6 @@ export function renderSparkline(values: number[], opts: SparklineOptions = {}): 
         <stop offset="100%" stop-color="var(--primary)" stop-opacity="0.02"/>
       </linearGradient>
     </defs>
-    <path d="${area}" fill="url(#${gradId})" stroke="none"/>
-    <path d="${line}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${parts}
   </svg>`;
 }

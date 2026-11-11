@@ -1,3 +1,4 @@
+﻿import { escapeHtml } from './escape';
 // 认知重评微练习（独立会话，与标签日记入口分离——2024-2026 证据：先标签后重评互相干扰）
 // 三步引导：事实核查 → 另一种解释 → 48 小时后的视角
 
@@ -21,7 +22,7 @@ function step2(root: HTMLElement, situation: string, done: () => void): void {
   root.innerHTML = `
     <div class="card">
       <h2 style="margin:0 0 8px">第一步 · 事实核查</h2>
-      <p class="dim" style="margin:0 0 8px">"${q}"——这里面，哪些是<b>事实</b>，哪些是<b>解读</b>？</p>
+      <p class="dim" style="margin:0 0 8px">"${escapeHtml(q)}"——这里面，哪些是<b>事实</b>，哪些是<b>解读</b>？</p>
       <textarea id="ra-facts" rows="3" style="width:100%" placeholder="事实：……&#10;解读：……"></textarea>
       <button id="ra-next" style="margin-top:8px">下一步</button>
     </div>`;
@@ -32,7 +33,7 @@ function step3(root: HTMLElement, situation: string, done: () => void): void {
   root.innerHTML = `
     <div class="card">
       <h2 style="margin:0 0 8px">第二步 · 另一种解释</h2>
-      <p class="dim" style="margin:0 0 8px">如果是你最好的朋友遇到"${situation}"，你会怎么向他解释这件事？</p>
+      <p class="dim" style="margin:0 0 8px">如果是你最好的朋友遇到"${escapeHtml(situation)}"，你会怎么向他解释这件事？</p>
       <textarea id="ra-alt" rows="3" style="width:100%" placeholder="我可能会对朋友说……"></textarea>
       <button id="ra-next" style="margin-top:8px">下一步</button>
     </div>`;
@@ -43,7 +44,7 @@ function step4(root: HTMLElement, situation: string, done: () => void): void {
   root.innerHTML = `
     <div class="card">
       <h2 style="margin:0 0 8px">第三步 · 48 小时后</h2>
-      <p class="dim" style="margin:0 0 8px">想象 48 小时后再看"${situation}"，它还会一样重吗？那时你更在意什么？</p>
+      <p class="dim" style="margin:0 0 8px">想象 48 小时后再看"${escapeHtml(situation)}"，它还会一样重吗？那时你更在意什么？</p>
       <textarea id="ra-future" rows="3" style="width:100%" placeholder="48 小时后我大概会觉得……"></textarea>
       <button id="ra-done" style="margin-top:8px">完成</button>
     </div>`;

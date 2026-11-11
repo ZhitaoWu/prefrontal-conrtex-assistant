@@ -64,4 +64,30 @@ describe('createBreathGuide 自定义节律', () => {
     expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(2);
     guide.stop();
   });
+
+  it('pause/resume：暂停 30 秒后恢复，elapsed 不归零且相位连续（切屏往返计时不变）', () => {
+    const ticks: number[] = [];
+    const guide = createBreathGuide(() => {}, (s) => ticks.push(s));
+    guide.start();
+    vi.advanceTimersByTime(5000);            // 进行 5 秒
+    guide.pause();
+    vi.advanceTimersByTime(30_000);          // 暂停 30 秒（切到别的 App）
+    guide.resume();
+    vi.advanceTimersByTime(1000);            // 恢复后再走 1 秒
+    expect(ticks[ticks.length - 1]).toBe(6); // elapsed = 5 + 1，不含暂停的 30 秒
+    guide.stop();
+  });
+
+  it('pause 时停止产生 tick；未 start 的 pause/resume 安全无操作', () => {
+    const ticks: number[] = [];
+    const guide = createBreathGuide(() => {}, (s) => ticks.push(s));
+    guide.pause();                            // 未 start：不抛错
+    guide.resume();
+    guide.start();
+    guide.pause();
+    const n = ticks.length;
+    vi.advanceTimersByTime(10_000);
+    expect(ticks.length).toBe(n);             // 暂停期间无 tick
+    guide.stop();
+  });
 });

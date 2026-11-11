@@ -15,6 +15,15 @@ describe('SART 序列生成', () => {
     expect(trials.every(t => t.digit >= 1 && t.digit <= 9)).toBe(true);
   });
 
+  it('相邻试次数字永不相同（含 noGo 不连续，经典 SART 范式）', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const trials = generateSartTrials(78, 3, 0.11, Math.random);
+      for (let i = 1; i < trials.length; i++) {
+        expect(trials[i]!.digit).not.toBe(trials[i - 1]!.digit);
+      }
+    }
+  });
+
   it('每个试次带连续 index', () => {
     const trials = generateSartTrials(10, 3, 0.2, Math.random);
     trials.forEach((t, i) => expect(t.index).toBe(i));

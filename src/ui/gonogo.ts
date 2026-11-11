@@ -6,6 +6,7 @@ import { NEUTRAL_WORDS } from '../core/seed';
 import type { GoNoGoResult } from '../core/types';
 import { getState, commit } from './store-binding';
 import { ensureCtx } from '../audio';
+import { escapeHtml } from './escape';
 
 const START_STIM_MS = 1000;
 
@@ -24,7 +25,7 @@ export function renderGoNoGo(root: HTMLElement, done: () => void): void {
     <div class="card">
       <h2 style="margin:0 0 8px">冲动刹车</h2>
       <p class="dim" style="margin:0 0 8px">看到<b>中性词</b>，按空格（或点击屏幕）。</p>
-      <p class="dim" style="margin:0 0 8px">看到<b>你自己的线索</b>（${cues.slice(0, 3).join('、')}…）——<b>不按</b>，看着它过去。</p>
+      <p class="dim" style="margin:0 0 8px">看到<b>你自己的线索</b>（${escapeHtml(cues.slice(0, 3).join('、'))}…）——<b>不按</b>，看着它过去。</p>
       <p class="dim" style="margin:0 0 12px">这是一项冲动管理练习：练习"看到想刷的东西，停住"。</p>
       <button class="mode-btn" data-n="60">60 试次 · 约 2 分钟</button>
       <button class="mode-btn" data-n="100">100 试次 · 约 4 分钟</button>
@@ -48,6 +49,9 @@ function start(root: HTMLElement, n: number, done: () => void): void {
   let cancelled = false;
   let currentListener: (() => void) | null = null;
 
+  // document 级监听 + AbortController：焦点在 body 时键盘也可作答；finish 时统一清理，不残留
+  const ac = new AbortController();
+
   root.innerHTML = `
     <div class="train-fullscreen">
       <div class="dim" id="gng-progress"></div>
@@ -63,12 +67,10 @@ function start(root: HTMLElement, n: number, done: () => void): void {
     finish();
   });
 
-  function onAnyResponse(): void {
-    if (currentListener == null) return;
-    currentListener();
-  }
-  root.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); onAnyResponse(); } });
-  root.addEventListener('pointerdown', onAnyResponse);
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); currentListener?.(); }
+  }, { signal: ac.signal });
+  document.addEventListener('pointerdown', () => currentListener?.(), { signal: ac.signal });
 
   let i = 0;
   function nextTrial(): void {
@@ -99,7 +101,19 @@ function start(root: HTMLElement, n: number, done: () => void): void {
   nextTrial();
 
   function finish(): void {
-    if (currentListener != null) { currentListener = null; }
+    currentListener = null;
+    ac.abort();   // 移除本会话的全部监听
+    // 中途退出且完成不足 80%：不计入练习曲线，也不更新自适应难度（残缺数据的准确率会拉偏 stimMs）
+    if (responses.length < trials.length * 0.8) {
+      root.innerHTML = `
+        <div class="card">
+          <h2 style="margin:0 0 8px">本次未完成</h2>
+          <p class="dim" style="margin:0 0 12px">没做完的练习不会记录——下次从头再来一轮就好。</p>
+          <button id="gng-ok">好的</button>
+        </div>`;
+      root.querySelector('#gng-ok')!.addEventListener('click', done);
+      return;
+    }
     const score = scoreGoNoGo(responses, trials.slice(0, responses.length));
     // 自适应下一轮的刺激时长（BrainHQ 式诚实自适应）
     stimMs = nextStimMs(stimMs, score.nogoAccuracy);

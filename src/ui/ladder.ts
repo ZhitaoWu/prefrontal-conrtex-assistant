@@ -7,6 +7,8 @@ import type { LadderMode, LadderSession } from '../core/types';
 import { getState, commit, uid } from './store-binding';
 import { createBreathGuide, BREATH_PHASE_LABELS } from './breath-guide';
 import { breathCue, softChime, ensureCtx } from '../audio';
+import { escapeHtml } from './escape';
+import { deriveFeedbackStage, effectiveStage, earliestActivityTs, shouldPlayChime } from '../core/reward';
 
 export function renderLadder(root: HTMLElement, done: () => void): void {
   renderLevelSelect(root, done);
@@ -23,7 +25,7 @@ function renderLevelSelect(root: HTMLElement, done: () => void): void {
   root.innerHTML = `
     <div class="card">
       <h2 style="margin:0 0 4px">专注阶梯</h2>
-      <p class="dim" style="margin:0 0 12px">从你现在的状态出发，渐进延长。屏幕专注中位数只有约 40-47 秒（单一屏幕平均停留时长），
+      <p class="dim" style="margin:0 0 12px">从你现在的状态出发，渐进延长。研究测得单一屏幕平均停留时长约 47 秒（中位数 40 秒），
       从 2 分钟起步不是退让，是科学。</p>
       <div class="ladder-list">${LADDER_LEVELS.map((min, i) => {
         const lv = i + 1;
@@ -93,7 +95,7 @@ function startSession(root: HTMLElement, level: number, mode: LadderMode, done: 
       ${mode === 'guided' ? '<div class="breath-circle" id="breath-circle"></div>' : ''}
       <div class="train-timer" id="timer">${LADDER_LEVELS[level - 1]}:00</div>
       ${mode === 'guided' ? '<div class="phase-label" id="phase-label"></div>' : ''}
-      ${mode === 'real' ? `<div class="dim" id="task-show">${taskNote ?? ''}</div>` : ''}
+      ${mode === 'real' ? `<div class="dim" id="task-show">${escapeHtml(taskNote ?? '')}</div>` : ''}
       <p class="dim" id="train-hint">${mode === 'guided' ? '跟随呼吸。走神了，知道了，轻轻回来。' : '去做你宣告的事，这里只负责计时。'}</p>
       <button class="secondary" id="quit">提前结束</button>
     </div>`;
@@ -128,14 +130,14 @@ function startSession(root: HTMLElement, level: number, mode: LadderMode, done: 
     },
   );
 
-  // 页面隐藏时暂停累计（离屏倾向；performance.now 基准）
+  // 页面隐藏时暂停累计（离屏倾向；performance.now 基准；恢复用平移不归零）
   const onVis = (): void => {
     if (document.hidden) {
       elapsedMs += performance.now() - lastResume;
-      guide.stop();
+      guide.pause();
     } else {
       lastResume = performance.now();
-      guide.start();
+      guide.resume();
     }
   };
   document.addEventListener('visibilitychange', onVis);
@@ -166,7 +168,17 @@ function startSession(root: HTMLElement, level: number, mode: LadderMode, done: 
       startedAt,
       endedAt: Date.now(),
     };
-    if (completed) softChime();
+    // 会话立即落库（评分后补更新）——即使闭合仪式期间用户切走，完成的训练也不丢失
+    const stage = effectiveStage(
+      deriveFeedbackStage(earliestActivityTs(getState()), Date.now()),
+      getState().profile.feedbackOverride,
+    );
+    commit(s => ({
+      ...s,
+      ladderSessions: [...s.ladderSessions, session],
+      profile: { ...s.profile, ladderLevel: session.level },
+    }));
+    if (completed && shouldPlayChime(stage)) softChime();   // 奖励递减：仅 rich 阶段播完成音
     renderClosingRitual(root, session, done);
   }
 }
@@ -189,11 +201,14 @@ function renderClosingRitual(root: HTMLElement, session: LadderSession, done: ()
   const timer = window.setInterval(() => {
     n--;
     const count = root.querySelector<HTMLElement>('#count');
-    if (count != null) count.textContent = String(Math.max(n, 0));
+    if (count == null) { window.clearInterval(timer); return; }   // 视图已销毁（切走）：停止倒计时
+    count.textContent = String(Math.max(n, 0));
     if (n <= 0) {
       window.clearInterval(timer);
-      root.querySelector<HTMLElement>('#count')!.style.display = 'none';
-      root.querySelector<HTMLElement>('#rating')!.style.display = 'block';
+      const rating = root.querySelector<HTMLElement>('#rating');
+      if (rating == null) return;
+      count.style.display = 'none';
+      rating.style.display = 'block';
     }
   }, 1000);
 
@@ -202,8 +217,7 @@ function renderClosingRitual(root: HTMLElement, session: LadderSession, done: ()
       const rating = Number(btn.dataset.rate) as 1 | 2 | 3 | 4 | 5;
       commit(s => ({
         ...s,
-        ladderSessions: [...s.ladderSessions, { ...session, rating }],
-        profile: { ...s.profile, ladderLevel: session.level },
+        ladderSessions: s.ladderSessions.map(x => x.id === session.id ? { ...x, rating } : x),
       }));
       window.clearInterval(timer);
       done();

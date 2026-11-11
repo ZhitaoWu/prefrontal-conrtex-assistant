@@ -1,5 +1,6 @@
 // 全局 store 绑定：load → 内存态 → 每次变更落盘
 import { createStore, loadState, saveState } from '../core/store';
+import { dayKey } from '../core/dates';
 import type { AppState } from '../core/types';
 
 const storage: Storage = globalThis.localStorage;
@@ -19,12 +20,9 @@ export function getState(): AppState {
   return store.getState();
 }
 
-/** 今天的本地日历日键（与 Foundation.date 一致） */
+/** 今天的本地日历日键（与 Foundation.date 一致；全应用唯一实现见 core/dates.ts） */
 export function todayKey(): string {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${day}`;
+  return dayKey(Date.now());
 }
 
 /** 简易 id 生成 */

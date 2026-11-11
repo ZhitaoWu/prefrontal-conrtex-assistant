@@ -146,7 +146,7 @@ input, select, textarea {
 input::placeholder, textarea::placeholder { color: var(--text-dim); opacity: 0.7; }
 select option { color: #23303c; background: #fff; }
 
-.dim { color: var(--text-dim); font-size: 14px; }
+.dim { color: var(--text-dim); font-size: 15px; }
 
 /* ===== Tab 栏：玻璃 sticky ===== */
 .tabbar {

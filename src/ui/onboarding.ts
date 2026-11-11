@@ -30,14 +30,8 @@ function step1(root: HTMLElement, finish: () => void): void {
     </div>`;
   root.querySelector('#ob-next')!.addEventListener('click', () => step2(root, finish));
   root.querySelector('#ob-science')!.addEventListener('click', () => {
-    const prev = root.innerHTML;
     root.innerHTML = '';
-    renderScience(root, () => { root.innerHTML = prev; bindBack(); });
-    function bindBack(): void {
-      // 恢复后重新绑定（简单起见直接重渲染 step1）
-    }
-    // renderScience 的 done 回调恢复到 step1
-    root.querySelector('#science-back')!.addEventListener('click', () => step1(root, finish));
+    renderScience(root, () => step1(root, finish));   // 返回即回到引导第一步
   });
 }
 
@@ -89,7 +83,7 @@ function step3(root: HTMLElement, finish: () => void): void {
     done: () => {
       root.innerHTML = `
         <div class="card closing">
-          <h2 style="margin:0 0 8px">基线已建立</h2>
+          <h2 style="margin:0 0 8px">准备就绪</h2>
           <p class="dim">从今天起：地基勾选 → 90 秒测量 → 一次训练。总共 10-20 分钟。做完就离开屏幕——这也是训练的一部分。</p>
           <button id="ob-done">开始使用</button>
         </div>`;

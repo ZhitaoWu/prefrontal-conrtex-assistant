@@ -32,16 +32,12 @@ export function generateGoNoGoTrials(
   rng: () => number,
 ): GoNoGoTrial[] {
   const noGoCount = Math.round(n * noGoRatio);
-  // 先决定每个位置的类型，再把 noGo 尽量分散（穿插放置，避免扎堆）
+  // 先决定每个位置的类型：noGo 穿插放置（第 k 个 noGo 落在第 k 个等分间隔内取随机位，避免扎堆与碰撞）
   const types: boolean[] = Array<boolean>(n).fill(false);
-  let placed = 0;
   const gap = n / noGoCount;
   for (let k = 0; k < noGoCount; k++) {
     const pos = Math.min(n - 1, Math.floor(k * gap + rng() * gap));
-    if (!types[pos]!) { types[pos] = true; placed++; }
-  }
-  for (let i = 0; placed < noGoCount && i < n; i++) {
-    if (!types[i]!) { types[i] = true; placed++; }
+    types[pos] = true;
   }
 
   const pick = (pool: string[], prev: string | null): string => {

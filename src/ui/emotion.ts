@@ -23,7 +23,7 @@ export function renderEmotion(root: HTMLElement): void {
     </div>
     <div class="card">
       <h2 style="margin:0 0 4px">留白练习 <span class="dim">· 无聊耐受</span></h2>
-      <p class="dim" style="margin:0 0 10px">刻意什么都不做 1-3 分钟。无聊耐受是被刷掉的，也是能练回来的。</p>
+      <p class="dim" style="margin:0 0 10px">刻意什么都不做 1-3 分钟。无聊耐受是被刷掉的，也是可以练的。</p>
       <button class="mode-btn" id="go-boredom">进入留白</button>
     </div>`;
 

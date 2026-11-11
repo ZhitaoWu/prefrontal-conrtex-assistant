@@ -3,22 +3,11 @@
 // 中断不清零，复吸记为数据点，核心是复吸后 24 小时内的重启率）。
 
 import type { LadderSession, Lapse, Foundation } from './types';
-
-const DAY = 86_400_000;
-
-/** 本地日历日键 YYYY-MM-DD */
-function dayKey(ts: number): string {
-  const d = new Date(ts);
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${day}`;
-}
+import { dayKey, dayKeysEnding } from './dates';
 
 /** 最近 7 个日历日（含今天）中，有 ≥1 次 completed 会话的天数 / 7 */
 export function rolling7Completion(sessions: LadderSession[], now: Date): number {
-  const windowKeys = new Set<string>();
-  const nowMs = now.getTime();
-  for (let i = 0; i < 7; i++) windowKeys.add(dayKey(nowMs - i * DAY));
+  const windowKeys = new Set(dayKeysEnding(now, 7));
   const doneDays = new Set<string>();
   for (const s of sessions) {
     if (s.status === 'completed' && windowKeys.has(dayKey(s.startedAt))) doneDays.add(dayKey(s.startedAt));
@@ -26,13 +15,13 @@ export function rolling7Completion(sessions: LadderSession[], now: Date): number
   return doneDays.size / 7;
 }
 
-/** 失手后 24 小时内出现新训练会话的比例；无失手记录返回 null */
+/** 失手后 24 小时内**新开始**训练会话的比例（锚定 startedAt：失手时仍在进行的会话不算重启）；无失手记录返回 null */
 export function lapseRestartRate(lapses: Lapse[], sessions: LadderSession[], _now: Date): number | null {
   if (lapses.length === 0) return null;
   let restarted = 0;
   for (const lapse of lapses) {
     const restarted_ = sessions.some(
-      s => s.endedAt >= lapse.ts && s.endedAt <= lapse.ts + 24 * 3_600_000,
+      s => s.startedAt >= lapse.ts && s.startedAt <= lapse.ts + 24 * 3_600_000,
     );
     if (restarted_) restarted++;
   }
@@ -52,9 +41,7 @@ export function foundationFactor(f: Foundation): number {
 
 /** 按本地日历日分桶计数，索引 0 = 窗口最早一天；窗口外事件不计 */
 export function dailyCounts(events: { ts: number }[], now: Date, days: number): number[] {
-  const nowMs = now.getTime();
-  const keys: string[] = [];
-  for (let i = days - 1; i >= 0; i--) keys.push(dayKey(nowMs - i * DAY));
+  const keys = dayKeysEnding(now, days);
   const keyIndex = new Map(keys.map((k, i) => [k, i]));
   const counts = Array<number>(days).fill(0);
   for (const e of events) {

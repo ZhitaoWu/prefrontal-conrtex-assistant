@@ -4,7 +4,7 @@
 export const SCIENCE_SECTIONS: { title: string; body: string; strength: string }[] = [
   {
     title: '为什么是"渐进阶梯"',
-    body: '研究测得屏幕上的单一屏幕平均停留时长已降至约 47 秒（中位数 40 秒，Gloria Mark 团队二十年纵向研究，已被重复）。' +
+    body: '研究测得人们在单一屏幕上的平均停留时长约为 47 秒、中位数约 40 秒（Gloria Mark 团队二十年纵向研究，已被重复）。' +
       '从 2 分钟起步、逐级加长，对应运动康复的"渐进超负荷"——直接要求 25 分钟番茄钟对重度刷屏者大概率失败。',
     strength: '证据强度：中-强',
   },

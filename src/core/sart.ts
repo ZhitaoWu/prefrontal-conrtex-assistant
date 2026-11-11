@@ -22,26 +22,54 @@ export interface SartScore {
   score: number; // 0-100
 }
 
-/** 生成 n 个试次：noGo（目标数字）数量 = round(n * noGoRatio)，其余均匀取非目标数字；洗牌使用注入 rng */
+/**
+ * 生成 n 个试次（经典 SART 轮次范式，Robertson 1997）：
+ * 每轮 = 1-9 各一次、轮内洗牌；相邻试次数字永不相同（含 noGo 不连续——
+ * 连续"3,3"会使第二次抑制与前一次不同质，污染 commission errors 指标）。
+ * noGo 数量精确 = round(n * noGoRatio)：多截 go、少补 go，均维持相邻约束。
+ */
 export function generateSartTrials(
   n: number,
   noGoDigit: number,
   noGoRatio: number,
   rng: () => number,
 ): SartTrial[] {
-  const noGoCount = Math.round(n * noGoRatio);
+  const noGoCount = Math.max(0, Math.round(n * noGoRatio));
+  const goPool = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => d !== noGoDigit);
   const digits: number[] = [];
-  for (let i = 0; i < noGoCount; i++) digits.push(noGoDigit);
-  for (let i = noGoCount; i < n; i++) {
-    // 均匀取 1-9 中除目标外的数字
-    const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => d !== noGoDigit);
-    digits.push(pool[Math.floor(rng() * pool.length)]!);
+
+  function shuffledRound(): number[] {
+    const round = [noGoDigit, ...goPool];
+    for (let i = round.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [round[i], round[j]] = [round[j]!, round[i]!];
+    }
+    // 轮首不得与上一数字相同：与轮内其他位置交换
+    const last = digits[digits.length - 1];
+    if (last != null && round[0] === last) {
+      const j = 1 + Math.floor(rng() * (round.length - 1));
+      [round[0], round[j]!] = [round[j]!, round[0]];
+    }
+    return round;
   }
-  // Fisher-Yates 洗牌（注入 rng，可复现）
-  for (let i = digits.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [digits[i], digits[j]] = [digits[j]!, digits[i]!];
+
+  for (let r = 0; r < noGoCount; r++) digits.push(...shuffledRound());
+
+  // 长度收敛到 n：从尾部移除非 noGo（保持 noGo 数量），或尾部补 go（保持相邻约束）
+  while (digits.length > n) {
+    let idx = -1;
+    for (let i = digits.length - 1; i >= 0; i--) {
+      if (digits[i] !== noGoDigit) { idx = i; break; }
+    }
+    if (idx < 0) break;
+    digits.splice(idx, 1);
   }
+  while (digits.length < n) {
+    const prev = digits[digits.length - 1];
+    const candidates = goPool.filter(d => d !== prev);
+    digits.push(candidates[Math.floor(rng() * candidates.length)]!);
+  }
+
   return digits.map((digit, index) => ({ index, digit, isNoGo: digit === noGoDigit }));
 }
 

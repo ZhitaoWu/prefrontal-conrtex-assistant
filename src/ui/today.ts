@@ -6,6 +6,9 @@ import { getState, commit, todayKey } from './store-binding';
 import { sartDoneToday } from './sart';
 import { showTab } from './app';
 import { renderBedtime } from './bedtime';
+import { escapeHtml } from './escape';
+import { getTodayUsageSec } from './usage';
+import { shouldShowUsageCard } from '../core/usage';
 import type { Foundation } from '../core/types';
 
 export function renderToday(root: HTMLElement): void {
@@ -19,12 +22,20 @@ export function renderToday(root: HTMLElement): void {
   const doneSart = sartDoneToday();
   const isEvening = isEveningNow(new Date());
   const advice = isEvening ? bedtimeAdvice(s.bedtimeLogs, new Date()) : null;
+  const usageSec = getTodayUsageSec();
+  const usageWarn = shouldShowUsageCard(usageSec);
 
   root.innerHTML = `
+    ${usageWarn ? `
+    <div class="card">
+      <b>今天在应用里待了 ${Math.round(usageSec / 60)} 分钟</b>
+      <p class="dim" style="margin:6px 0 0">训练之外的浏览不产生收益——这里没有别的内容。去线下吧。</p>
+    </div>` : ''}
+
     ${isEvening && advice != null ? `
     <div class="card bedtime-card">
       <b>🌙 睡前模式</b>
-      <p class="dim" style="margin:6px 0 8px; color:rgba(214,228,240,0.72)">今晚建议 <b style="color:#9fc2e2">${advice.adviceHM}</b> 放下手机。21 点了，一天的屏幕到此为止。</p>
+      <p class="dim" style="margin:6px 0 8px; color:rgba(214,228,240,0.72)">今晚建议 <b style="color:#9fc2e2">${advice.adviceHM}</b> 放下手机。夜深了，一天的屏幕到此为止。</p>
       <button id="t-bedtime">进入睡前模式</button>
     </div>` : ''}
 
@@ -64,7 +75,13 @@ export function renderToday(root: HTMLElement): void {
     ${activePlan != null ? `
     <div class="card">
       <b>今日的一句</b>
-      <p style="margin:6px 0 0">${activePlan.trigger}，${activePlan.action}。</p>
+      <p style="margin:6px 0 0">${escapeHtml(activePlan.trigger)}，${escapeHtml(activePlan.action)}。</p>
+    </div>` : ''}
+
+    ${s.contract != null && s.contract.intensity === 'daily' ? `
+    <div class="card">
+      <b>我与自己的约定</b>
+      <p style="margin:6px 0 0">"${escapeHtml(s.contract.text)}"</p>
     </div>` : ''}
   `;
 

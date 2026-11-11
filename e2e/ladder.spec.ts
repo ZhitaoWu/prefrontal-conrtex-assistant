@@ -13,7 +13,7 @@ async function onboard(page: import('@playwright/test').Page): Promise<void> {
   await page.getByRole('button', { name: '开始' }).click();
   await page.waitForTimeout(1500);
   await page.locator('#sart-quit').click();
-  await page.getByRole('button', { name: '好的' }).click();
+  await page.getByRole('button', { name: '稍后再说' }).click();
   await page.getByRole('button', { name: '开始使用' }).click();
 }
 

@@ -42,14 +42,33 @@ export function loadState(storage: Storage): AppState {
     return defaultState();
   }
   const p = parsed as Partial<Persisted>;
-  if (p == null || typeof p !== 'object' || p.data == null) {
+  if (p == null || typeof p !== 'object' || typeof p.data !== 'object' || p.data == null) {
     storage.setItem(BACKUP_KEY, raw);
     return defaultState();
   }
-  // 版本迁移：逐级补齐新增字段（v1 → v2：bedtimeLogs）
-  const data = p.data as AppState & { bedtimeLogs?: BedtimeLog[] };
-  if (data.bedtimeLogs == null) data.bedtimeLogs = [];
-  return data;
+  // 未来版本的数据（schemaVersion 高于当前）：备份后回落，避免按未知结构加载
+  if (p.schemaVersion != null && p.schemaVersion > SCHEMA_VERSION) {
+    storage.setItem(BACKUP_KEY, raw);
+    return defaultState();
+  }
+  // 结构防御：与默认态逐字段合并，缺失的数组/对象全部补齐——残缺数据不白屏
+  const d = defaultState();
+  const data = p.data as Partial<AppState>;
+  return {
+    profile: { ...d.profile, ...data.profile },
+    ladderSessions: data.ladderSessions ?? d.ladderSessions,
+    sart: data.sart ?? d.sart,
+    gonogo: data.gonogo ?? d.gonogo,
+    emotionLogs: data.emotionLogs ?? d.emotionLogs,
+    urgeSurfs: data.urgeSurfs ?? d.urgeSurfs,
+    ifThenPlans: data.ifThenPlans ?? d.ifThenPlans,
+    envAudit: data.envAudit ?? d.envAudit,
+    contract: data.contract ?? d.contract,
+    lapses: data.lapses ?? d.lapses,
+    foundation: data.foundation ?? d.foundation,
+    cues: data.cues ?? d.cues,
+    bedtimeLogs: data.bedtimeLogs ?? d.bedtimeLogs,
+  };
 }
 
 export function saveState(storage: Storage, s: AppState): void {

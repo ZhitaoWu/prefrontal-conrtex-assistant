@@ -44,6 +44,20 @@ describe('lapseRestartRate（失手后 24h 内重启训练比例）', () => {
     expect(lapseRestartRate(lapses, sessions, new Date(NOW))).toBe(0.5);
   });
 
+  it('失手发生在会话进行中（会话早于失手开始）不计为重启——锚定 startedAt', () => {
+    // 会话 10:00-10:25 进行，失手记录在 10:20：用户失手后并未回来，不应算重启
+    const lapseTs = NOW - 2 * DAY;
+    const during: LadderSession = {
+      ...sess(2.2), startedAt: lapseTs - 5 * 60_000, endedAt: lapseTs + 5 * 60_000,
+    };
+    expect(lapseRestartRate([{ ts: lapseTs, trigger: 'boredom' }], [during], new Date(NOW))).toBe(0);
+    // 失手后新开的会话（startedAt 在失手之后 24h 内）才算重启
+    const after: LadderSession = {
+      ...sess(1.9), startedAt: lapseTs + 30 * 60_000, endedAt: lapseTs + 35 * 60_000,
+    };
+    expect(lapseRestartRate([{ ts: lapseTs, trigger: 'boredom' }], [after], new Date(NOW))).toBe(1);
+  });
+
   it('无失手返回 null', () => {
     expect(lapseRestartRate([], [sess(0)], new Date(NOW))).toBeNull();
   });

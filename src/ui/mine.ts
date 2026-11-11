@@ -1,4 +1,5 @@
-// 我的：线索库 / if-then / 环境审计 / 行为契约 / 失手记录 / 数据导出 / 科学依据
+// 我的：线索库 / if-then / 环境审计 / 行为契约 / 失手记录 / 数据导出 / 外观 / 科学依据
+// 渲染纪律：表单绑定一次于 renderMine；列表操作只局部刷新对应容器（不整页重渲，不丢焦点/草稿）
 import { getState, commit, uid } from './store-binding';
 import { IFTHEN_TEMPLATES } from '../core/seed';
 import { lapseRestartRate } from '../core/stats';
@@ -6,6 +7,7 @@ import { exportJson } from '../core/store';
 import { renderScience } from './science';
 import { showTab } from './app';
 import { applyTheme } from '../main';
+import { escapeHtml } from './escape';
 import type { LapseTrigger } from '../core/types';
 
 const TRIGGERS: { id: LapseTrigger; label: string }[] = [
@@ -19,7 +21,6 @@ const TRIGGERS: { id: LapseTrigger; label: string }[] = [
 
 export function renderMine(root: HTMLElement): void {
   const s = getState();
-  const restart = lapseRestartRate(s.lapses, s.ladderSessions, new Date());
 
   root.innerHTML = `
     <div class="card">
@@ -55,7 +56,7 @@ export function renderMine(root: HTMLElement): void {
 
     <div class="card">
       <b>行为契约</b> · 写给自己的一句话
-      <textarea id="contract-text" rows="2" style="width:100%">${s.contract?.text ?? ''}</textarea>
+      <textarea id="contract-text" rows="2" style="width:100%">${escapeHtml(s.contract?.text ?? '')}</textarea>
       <select id="contract-intensity" style="margin-top:6px">
         <option value="record">仅记录</option>
         <option value="daily">每日提醒（在今日页展示）</option>
@@ -63,12 +64,9 @@ export function renderMine(root: HTMLElement): void {
       <button id="contract-save" style="margin-top:6px">保存</button>
     </div>
 
-    <div class="card">
+    <div class="card" id="lapse-card">
       <b>失手记录</b> · 失手不是失败，是数据
-      <div style="margin:8px 0">
-        ${TRIGGERS.map(t => `<button class="secondary lapse-btn" data-t="${t.id}">${t.label}</button>`).join(' ')}
-      </div>
-      <p class="dim">${restart == null ? '还没有记录。' : `失手后 24 小时内重启率：${Math.round(restart * 100)}%（关键指标：24 小时内回来）`} 最近 ${Math.min(s.lapses.length, 5)} 条：${s.lapses.slice(-5).reverse().map(l => TRIGGERS.find(t => t.id === l.trigger)?.label ?? '?').join('、') || '—'}</p>
+      <div id="lapse-body" style="margin:8px 0"></div>
     </div>
 
     <div class="card">
@@ -87,6 +85,16 @@ export function renderMine(root: HTMLElement): void {
     </div>
 
     <div class="card">
+      <b>完成反馈</b> · 奖励随使用递减（新的一周反馈会更安静）
+      <select id="feedback-select" style="margin-top:6px">
+        <option value="">跟随使用进度</option>
+        <option value="rich">丰富（始终有完成音）</option>
+        <option value="fading">渐弱</option>
+        <option value="quiet">安静</option>
+      </select>
+    </div>
+
+    <div class="card">
       <b>科学与边界</b>
       <button class="secondary" id="science-btn" style="margin-top:6px">查看依据与免责声明</button>
     </div>
@@ -95,7 +103,32 @@ export function renderMine(root: HTMLElement): void {
   renderCueList(root);
   renderPlanList(root);
   renderAuditList(root);
+  renderLapseBody(root);
   if (s.contract != null) (root.querySelector('#contract-intensity') as HTMLSelectElement).value = s.contract.intensity;
+
+  // 线索添加（绑定一次；提交后仅局部刷新列表，保留输入焦点）
+  root.querySelector('#cue-add')!.addEventListener('click', () => {
+    const input = root.querySelector<HTMLInputElement>('#cue-input')!;
+    const name = input.value.trim();
+    if (name.length === 0 || getState().cues.length >= 10) return;
+    commit(st => ({ ...st, cues: [...st.cues, { id: uid(), name }] }));
+    input.value = '';
+    renderCueList(root);
+    input.focus();
+  });
+
+  // 自建 if-then（绑定一次；提交后仅刷新列表区，清空表单）
+  root.querySelector('#it-add')!.addEventListener('click', () => {
+    const triggerEl = root.querySelector('#it-trigger') as HTMLInputElement;
+    const actionEl = root.querySelector('#it-action') as HTMLInputElement;
+    const trigger = triggerEl.value.trim();
+    const action = actionEl.value.trim();
+    if (trigger.length === 0 || action.length === 0) return;
+    commit(st => ({ ...st, ifThenPlans: [...st.ifThenPlans, { id: uid(), trigger, action, active: true, createdAt: Date.now() }] }));
+    triggerEl.value = '';
+    actionEl.value = '';
+    renderPlanList(root);
+  });
 
   // 外观主题
   const themeSelect = root.querySelector<HTMLSelectElement>('#theme-select')!;
@@ -107,19 +140,22 @@ export function renderMine(root: HTMLElement): void {
     applyTheme(theme);
   });
 
+  // 完成反馈（奖励递减曲线的手动覆盖）
+  const feedbackSelect = root.querySelector<HTMLSelectElement>('#feedback-select')!;
+  feedbackSelect.value = s.profile.feedbackOverride ?? '';
+  feedbackSelect.addEventListener('change', () => {
+    const v = feedbackSelect.value as '' | 'rich' | 'fading' | 'quiet';
+    commit(st => ({
+      ...st,
+      profile: { ...st.profile, feedbackOverride: v === '' ? undefined : v },
+    }));
+  });
+
   // 契约
   root.querySelector('#contract-save')!.addEventListener('click', () => {
     const text = (root.querySelector('#contract-text') as HTMLTextAreaElement).value.trim();
     const intensity = (root.querySelector('#contract-intensity') as HTMLSelectElement).value as 'record' | 'daily';
     commit(st => ({ ...st, contract: text.length > 0 ? { text, intensity, createdAt: Date.now() } : null }));
-  });
-
-  // 失手
-  root.querySelectorAll<HTMLButtonElement>('.lapse-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      commit(st => ({ ...st, lapses: [...st.lapses, { ts: Date.now(), trigger: btn.dataset.t as LapseTrigger }] }));
-      showTab('mine');
-    });
   });
 
   // 导出
@@ -129,7 +165,7 @@ export function renderMine(root: HTMLElement): void {
     a.href = URL.createObjectURL(blob);
     a.download = `focusladder-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 0);   // 旧 Safari 兼容：延后回收
   });
 
   // 科学依据
@@ -142,22 +178,16 @@ export function renderMine(root: HTMLElement): void {
 function renderCueList(root: HTMLElement): void {
   const cues = getState().cues;
   const el = root.querySelector<HTMLElement>('#cue-list')!;
-  el.innerHTML = cues.map(c =>
-    `<span class="cue-chip">${c.name} <button class="cue-del" data-id="${c.id}" title="删除">×</button></span>`,
-  ).join(' ');
+  el.innerHTML = cues.length === 0
+    ? '<p class="dim">还没有线索。至少 4 个才能开始冲动刹车。</p>'
+    : cues.map(c =>
+      `<span class="cue-chip">${escapeHtml(c.name)} <button class="cue-del" data-id="${c.id}" title="删除">×</button></span>`,
+    ).join(' ');
 
-  root.querySelector('#cue-add')!.addEventListener('click', () => {
-    const input = root.querySelector<HTMLInputElement>('#cue-input')!;
-    const name = input.value.trim();
-    if (name.length === 0 || cues.length >= 10) return;
-    commit(s => ({ ...s, cues: [...s.cues, { id: uid(), name }] }));
-    input.value = '';
-    showTab('mine');
-  });
   el.querySelectorAll<HTMLButtonElement>('.cue-del').forEach(btn => {
     btn.addEventListener('click', () => {
       commit(s => ({ ...s, cues: s.cues.filter(c => c.id !== btn.dataset.id) }));
-      showTab('mine');
+      renderCueList(root);   // 局部刷新，不动表单与焦点
     });
   });
 }
@@ -169,7 +199,7 @@ function renderPlanList(root: HTMLElement): void {
     ? '<p class="dim">还没有计划。启用一条，它会在今日页出现。</p>'
     : plans.map(p => `
       <div class="plan-row">
-        <label><input type="checkbox" data-id="${p.id}" ${p.active ? 'checked' : ''}/> ${p.trigger}，${p.action}</label>
+        <label><input type="checkbox" data-id="${p.id}" ${p.active ? 'checked' : ''}/> ${escapeHtml(p.trigger)}，${escapeHtml(p.action)}</label>
         <button class="secondary plan-del" data-id="${p.id}">删</button>
       </div>`).join('');
 
@@ -181,29 +211,54 @@ function renderPlanList(root: HTMLElement): void {
   el.querySelectorAll<HTMLButtonElement>('.plan-del').forEach(btn => {
     btn.addEventListener('click', () => {
       commit(s => ({ ...s, ifThenPlans: s.ifThenPlans.filter(p => p.id !== btn.dataset.id) }));
-      showTab('mine');
+      renderPlanList(root);   // 局部刷新
     });
   });
 
   const tpl = root.querySelector<HTMLElement>('#plan-templates')!;
   tpl.innerHTML = IFTHEN_TEMPLATES.map((t, i) =>
-    `<button class="secondary tpl-btn" data-i="${i}">用这条</button> <span class="dim">${t.trigger}，${t.action}</span><br/>`,
+    `<button class="secondary tpl-btn" data-i="${i}">用这条</button> <span class="dim">${escapeHtml(t.trigger)}，${escapeHtml(t.action)}</span><br/>`,
   ).join('');
   tpl.querySelectorAll<HTMLButtonElement>('.tpl-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const t = IFTHEN_TEMPLATES[Number(btn.dataset.i)]!;
       commit(s => ({ ...s, ifThenPlans: [...s.ifThenPlans, { id: uid(), trigger: t.trigger, action: t.action, active: true, createdAt: Date.now() }] }));
-      showTab('mine');
+      renderPlanList(root);   // 局部刷新
     });
   });
+}
 
-  root.querySelector('#it-add')!.addEventListener('click', () => {
-    const trigger = (root.querySelector('#it-trigger') as HTMLInputElement).value.trim();
-    const action = (root.querySelector('#it-action') as HTMLInputElement).value.trim();
-    if (trigger.length === 0 || action.length === 0) return;
-    commit(s => ({ ...s, ifThenPlans: [...s.ifThenPlans, { id: uid(), trigger, action, active: true, createdAt: Date.now() }] }));
-    showTab('mine');
+/** 失手卡常态：触发按钮 + 统计 */
+function renderLapseBody(root: HTMLElement): void {
+  const s = getState();
+  const restart = lapseRestartRate(s.lapses, s.ladderSessions, new Date());
+  const body = root.querySelector<HTMLElement>('#lapse-body')!;
+  if (body == null) return;
+  body.innerHTML = `
+    <div style="margin:8px 0">
+      ${TRIGGERS.map(t => `<button class="secondary lapse-btn" data-t="${t.id}">${t.label}</button>`).join(' ')}
+    </div>
+    <p class="dim">${restart == null ? '还没有记录。' : `失手后 24 小时内重启率：${Math.round(restart * 100)}%（关键指标：24 小时内回来）`} 最近 ${Math.min(s.lapses.length, 5)} 条：${s.lapses.slice(-5).reverse().map(l => TRIGGERS.find(t => t.id === l.trigger)?.label ?? '?').join('、') || '—'}</p>`;
+  body.querySelectorAll<HTMLButtonElement>('.lapse-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      commit(st => ({ ...st, lapses: [...st.lapses, { ts: Date.now(), trigger: btn.dataset.t as LapseTrigger }] }));
+      renderLapseFeedback(root, btn.dataset.t as LapseTrigger);
+    });
   });
+}
+
+/** 失手记录后的反馈与重启引导（复吸闭环：核心指标是 24 小时内回来——总结论 C7） */
+function renderLapseFeedback(root: HTMLElement, trigger: LapseTrigger): void {
+  const label = TRIGGERS.find(t => t.id === trigger)?.label ?? trigger;
+  const body = root.querySelector<HTMLElement>('#lapse-body')!;
+  if (body == null) return;
+  body.innerHTML = `
+    <p style="margin:8px 0 4px"><b>记下了</b>（${label}）。</p>
+    <p class="dim" style="margin:0 0 10px">失手不是失败——<b>24 小时内完成一次任意时长的训练，这一页就翻过去了。</b>现在就从 2 分钟开始？</p>
+    <button id="lapse-restart">现在练 2 分钟</button>
+    <button class="secondary" id="lapse-back">先不了</button>`;
+  body.querySelector('#lapse-restart')!.addEventListener('click', () => showTab('train'));
+  body.querySelector('#lapse-back')!.addEventListener('click', () => renderLapseBody(root));
 }
 
 function renderAuditList(root: HTMLElement): void {

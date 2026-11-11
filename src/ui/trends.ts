@@ -17,7 +17,7 @@ export function renderTrends(root: HTMLElement): void {
   const now = new Date();
   const DAYS = 14;
 
-  // 每日 SART 分（当天最后一次）
+  // 每日 SART 分（当天最后一次；无数据日保持 null → 曲线断点而非假 0）
   const sartByDay: (number | null)[] = Array(DAYS).fill(null);
   for (const r of s.sart) {
     const idx = dayIndexOf(r.date, now, DAYS);
@@ -51,19 +51,20 @@ export function renderTrends(root: HTMLElement): void {
       <button id="tr-sart" ${sartDoneToday() ? 'disabled' : ''}>${sartDoneToday() ? '今日已测量' : '开始 90 秒测量'}</button>
     </div>
 
-    ${hasAnyData ? '' : `<div class="card"><p class="dim">趋势需要时间。先去完成今天的训练和测量，一周后这里会有第一条属于你的曲线。</p></div>`}
-
+    ${hasAnyData
+      ? `
     <div class="card">
       <b>SART 状态分</b>${baseline != null ? ` <span class="dim">（基线 ${baseline}）</span>` : ''}
-      <div style="margin-top:6px">${renderSparkline(sartByDay.map(v => v ?? 0), { gradId: 'g-sart', label: 'SART 状态分趋势' })}</div>
+      <div style="margin-top:6px">${renderSparkline(sartByDay, { gradId: 'g-sart', label: 'SART 状态分趋势' })}</div>
       <p class="dim">看趋势，不看单点。基线只是起点参照。</p>
     </div>
 
     <div class="card">
       <b>专注阶梯档位轨迹</b>
-      <div style="margin-top:6px">${renderSparkline(levelByDay.map(v => v ?? 0), { gradId: 'g-level', label: '阶梯档位趋势' })}</div>
+      <div style="margin-top:6px">${renderSparkline(levelByDay, { gradId: 'g-level', label: '阶梯档位趋势' })}</div>
       <p class="dim">每个点 = 当天完成的最高档。上坡就是恢复的证据。</p>
-    </div>
+    </div>`
+      : `<div class="card"><p class="dim">趋势需要时间。先去完成今天的训练和测量，一周后这里会有第一条属于你的曲线。</p></div>`}
 
     <div class="card">
       <b>真实世界指标</b>

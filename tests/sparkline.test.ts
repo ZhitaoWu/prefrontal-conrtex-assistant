@@ -45,4 +45,20 @@ describe('renderSparkline', () => {
     expect(a).toContain('ga');
     expect(b).toContain('gb');
   });
+
+  it('null 断点：无数据日曲线断开，不画成 0（档位 0 / 缺测不是合法值）', () => {
+    const svg = renderSparkline([3, null, null, 5, 4], { gradId: 'gn' });
+    expect(svg).toContain('<svg');
+    expect(svg).not.toContain('NaN');
+    // 段 1 = 单点 [3] → 圆点；段 2 = [5,4] → 一条线段；两段间无连线穿过 null 区
+    expect((svg.match(/stroke-width="2"/g) ?? []).length).toBe(1);
+    expect((svg.match(/<circle /g) ?? []).length).toBe(1);
+  });
+
+  it('全 null 与稀疏单点安全渲染', () => {
+    expect(renderSparkline([null, null, null])).toContain('还没有数据');
+    const single = renderSparkline([null, 4, null], { gradId: 'gs' });
+    expect(single).toContain('<svg');
+    expect(single).not.toContain('NaN');
+  });
 });

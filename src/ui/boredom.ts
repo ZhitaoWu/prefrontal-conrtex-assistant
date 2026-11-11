@@ -62,7 +62,7 @@ function startBlank(root: HTMLElement, sec: number, before: number, done: () => 
       root.querySelectorAll<HTMLButtonElement>('.rate-btn').forEach(b => {
         b.addEventListener('click', () => {
           root.querySelector<HTMLElement>('#b-result')!.textContent =
-            `开始 ${before} → 现在 ${b.dataset.v}。留白不是熬时间——每一次留在原地，无聊耐受都在长。`;
+            `开始 ${before} → 现在 ${b.dataset.v}。留白本身就是练习——变化看长期趋势，不看单次。`;
           root.querySelector<HTMLElement>('#b-done')!.style.display = 'inline-block';
         });
       });

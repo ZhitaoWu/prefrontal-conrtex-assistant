@@ -2,6 +2,7 @@
 // 定位文案已内建："这是状态测量，不是能力考试"（总结论 C9：测量与训练分离）。
 
 import { generateSartTrials, scoreSart } from '../core/sart';
+import { dayKey } from '../core/dates';
 import type { SartResult } from '../core/types';
 import { getState, commit } from './store-binding';
 import { ensureCtx } from '../audio';
@@ -31,6 +32,9 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
   let currentListener: (() => void) | null = null;
   let shownAt = 0;
 
+  // document 级监听 + AbortController：焦点在 body 时键盘也可作答；finish 时统一清理，不残留
+  const ac = new AbortController();
+
   root.innerHTML = `
     <div class="train-fullscreen">
       <div class="dim" id="sart-progress"></div>
@@ -43,10 +47,10 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
   const progressEl = root.querySelector<HTMLElement>('#sart-progress')!;
   root.querySelector('#sart-quit')!.addEventListener('click', () => { cancelled = true; finish(); });
 
-  root.addEventListener('keydown', (e) => {
+  document.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { e.preventDefault(); currentListener?.(); }
-  });
-  root.addEventListener('pointerdown', () => currentListener?.());
+  }, { signal: ac.signal });
+  document.addEventListener('pointerdown', () => currentListener?.(), { signal: ac.signal });
 
   let i = 0;
   function nextTrial(): void {
@@ -75,6 +79,22 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
 
   function finish(): void {
     currentListener = null;
+    ac.abort();   // 移除本会话的全部监听
+    // 中途退出且完成不足一半：不计入任何记录——不污染趋势、不锁当日测量、不写无效基线
+    const enough = responses.length >= trials.length * 0.5;
+    if (!enough) {
+      root.innerHTML = `
+        <div class="card">
+          <h2 style="margin:0 0 8px">本次未完成</h2>
+          <p class="dim" style="margin:0 0 12px">没有做完的测量不会记录——半途的数据只会污染趋势。可以现在重测，也可以稍后再说。</p>
+          <button id="sart-retry">重新测量</button>
+          <button class="secondary" id="sart-skip">稍后再说</button>
+        </div>`;
+      root.querySelector('#sart-retry')!.addEventListener('click', () => run(root, opts));
+      root.querySelector('#sart-skip')!.addEventListener('click', () =>
+        opts.done({ date: 0, commissionErrors: 0, omissions: 0, goRtMs: 0, rtVariabilityMs: 0, score: 0 }));
+      return;
+    }
     const sc = scoreSart(responses, trials.slice(0, responses.length), NOGO_DIGIT);
     const result: SartResult = {
       date: Date.now(),
@@ -106,10 +126,6 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
 
 /** 今日是否已测量（用于今日页入口状态） */
 export function sartDoneToday(): boolean {
-  const keyOf = (ts: number): string => {
-    const d = new Date(ts);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
-  const today = keyOf(Date.now());
-  return getState().sart.some(r => keyOf(r.date) === today);
+  const today = dayKey(Date.now());
+  return getState().sart.some(r => dayKey(r.date) === today);
 }

@@ -57,8 +57,8 @@ test('冲动刹车：注入线索后可运行并出报告', async ({ page }) => 
   await page.waitForTimeout(2600); // 至少跑两三个试次
   await page.locator('#gng-quit').click();
 
-  await expect(page.getByText('冲动刹车 · 完成')).toBeVisible();
-  await expect(page.getByText(/看到线索时停住的比例/)).toBeVisible();
+  // 完成不足 80%：走"未完成"路径，不污染练习曲线
+  await expect(page.getByText('本次未完成')).toBeVisible();
   await page.getByRole('button', { name: '好的' }).click();
 });
 

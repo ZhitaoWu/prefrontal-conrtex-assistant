@@ -85,7 +85,9 @@ test('情绪标签日记：两步选词并记录', async ({ page }) => {
   await page.getByRole('button', { name: '烦躁', exact: true }).click();
   await page.getByRole('button', { name: '不耐烦' }).click();
 
-  // 记录后回到今日页；粒度计数出现在情绪 tab
+  // 可选情境输入 → 记下 → 回今日页
+  await page.locator('#note-input').fill('排队时又开始刷');
+  await page.getByRole('button', { name: '记下' }).click();
   await expect(page.getByText('今日训练', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '情绪', exact: true }).click();
   await expect(page.getByText(/近 7 天情绪粒度：/)).toContainText('1');

@@ -49,11 +49,31 @@ function step4(root: HTMLElement, situation: string, done: () => void): void {
       <button id="ra-done" style="margin-top:8px">完成</button>
     </div>`;
   root.querySelector('#ra-done')!.addEventListener('click', () => {
+    // 收尾自评：换镜头后的即时体验（体验元素，不落库——过程指标是完成本身）
     root.innerHTML = `
       <div class="card closing">
-        <p style="text-align:center">重评不是骗自己"没事"，而是把解释的镜头换一个角度。</p>
-        <button id="ra-finish">好的</button>
+        <p>重评不是骗自己"没事"，而是把解释的镜头换一个角度。</p>
+        <p class="dim" style="margin:12px 0 6px">换过镜头之后，那件事的紧绷感松了一些吗？</p>
+        <div class="rating-row">
+          <button class="secondary" id="ra-f1">松了不少</button>
+          <button class="secondary" id="ra-f2">有一点</button>
+          <button class="secondary" id="ra-f3">还没有</button>
+        </div>
+        <p class="dim" id="ra-finish-note" style="margin:12px 0 0"></p>
+        <button id="ra-finish" style="display:none">好的</button>
       </div>`;
+    const responses: Record<string, string> = {
+      ra_f1: '很好——把这次记在心里：解释是可以换的。',
+      ra_f2: '一点也是进展。镜头多换几次会越来越顺手。',
+      ra_f3: '没关系。重评是一项技能，练几次才顺手是正常的。',
+    };
+    for (const id of ['ra-f1', 'ra-f2', 'ra-f3']) {
+      root.querySelector(`#${id}`)!.addEventListener('click', () => {
+        root.querySelector<HTMLElement>('#ra-finish-note')!.textContent =
+          responses[id.replace('-', '_')]!;
+        (root.querySelector('#ra-finish') as HTMLElement).style.display = 'inline-block';
+      });
+    }
     root.querySelector('#ra-finish')!.addEventListener('click', done);
   });
 }

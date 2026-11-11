@@ -1,4 +1,4 @@
-// 今日页：4 张卡片 + 退出引导（PRODUCT-SPEC §3.7 界面纪律）
+﻿// 今日页：4 张卡片 + 退出引导（PRODUCT-SPEC §3.7 界面纪律）
 import { rolling7Completion, foundationFactor } from '../core/stats';
 import { LADDER_LEVELS } from '../core/ladder';
 import { bedtimeAdvice, isEveningNow } from '../core/bedtime';
@@ -60,7 +60,7 @@ export function renderToday(root: HTMLElement): void {
     </div>
 
     <div class="card">
-      <b>状态测量</b> · 90 秒 SART
+      <b>状态测量</b> · 90 秒
       <p class="dim" style="margin:6px 0 8px">${doneSart ? '今天已经测过了。明天再来一次，趋势需要时间。' : '像体温计一样，每天测一次当前注意状态。'}</p>
       <button id="t-sart" ${doneSart ? 'disabled' : ''}>${doneSart ? '今日已测量' : '开始测量'}</button>
     </div>

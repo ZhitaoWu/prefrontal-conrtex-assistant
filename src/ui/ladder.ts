@@ -179,15 +179,20 @@ function startSession(root: HTMLElement, level: number, mode: LadderMode, done: 
       profile: { ...s.profile, ladderLevel: session.level },
     }));
     if (completed && shouldPlayChime(stage)) softChime();   // 奖励递减：仅 rich 阶段播完成音
-    renderClosingRitual(root, session, done);
+    renderClosingRitual(root, session, stage, done);
   }
 }
 
-/** 闭合仪式：10 秒静默 + 自评，减少注意力残留（PRODUCT-SPEC §3.1） */
-function renderClosingRitual(root: HTMLElement, session: LadderSession, done: () => void): void {
+/** 闭合仪式：10 秒静默 + 自评，减少注意力残留（PRODUCT-SPEC §3.1）
+ *  奖励递减（总结论 C7）：quiet 阶段的收尾从外部评分转向内在觉察引导 */
+function renderClosingRitual(root: HTMLElement, session: LadderSession, stage: 'rich' | 'fading' | 'quiet', done: () => void): void {
+  const quietHint = stage === 'quiet'
+    ? '<p class="dim" style="text-align:center; margin:0">注意此刻的感觉——比开始时更平静还是更紧绷？这就是训练给你的东西。</p>'
+    : '';
   root.innerHTML = `
     <div class="card closing">
       <p class="dim" style="text-align:center">停一下，什么都不用做。</p>
+      ${quietHint}
       <div class="train-timer" id="count">10</div>
       <div id="rating" style="display:none; text-align:center">
         <p>这一次的专注质量怎么样？</p>

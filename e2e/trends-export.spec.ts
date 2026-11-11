@@ -38,7 +38,7 @@ test('趋势、失手记录与数据导出', async ({ page }) => {
 
   // 趋势页：指标与 sparkline
   await page.getByRole('button', { name: '趋势', exact: true }).click();
-  await expect(page.getByText('SART 状态分').first()).toBeVisible();
+  await expect(page.getByText('状态分趋势')).toBeVisible();
   await expect(page.getByText('专注阶梯档位轨迹')).toBeVisible();
   await expect(page.getByText(/失手后 24 小时内重启训练：/)).toBeVisible();
   await expect(page.locator('svg path').first()).toBeVisible();

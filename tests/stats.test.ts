@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { rolling7Completion, lapseRestartRate, foundationFactor, dailyCounts } from '../src/core/stats';
-import type { LadderSession, Lapse, Foundation } from '../src/core/types';
+import { rolling7Completion, lapseRestartRate, foundationFactor, dailyCounts, urgeSurfSummary } from '../src/core/stats';
+import type { LadderSession, Lapse, Foundation, UrgeSurf } from '../src/core/types';
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -70,6 +70,30 @@ describe('foundationFactor（地基系数，诚实展示收益打折）', () => 
     expect(foundationFactor(f(1))).toBe(0.8);
     expect(foundationFactor(f(2))).toBe(1);
     expect(foundationFactor(f(3))).toBe(1);
+  });
+});
+
+describe('urgeSurfSummary（冲动升降轨迹，内在反馈替换外部奖励）', () => {
+  const surf = (daysAgo: number, before: number, after: number): UrgeSurf => ({
+    ts: NOW - daysAgo * DAY, urgeBefore: before, urgeAfter: after,
+  });
+
+  it('窗口内次数、平均降幅、有效率（after < before）', () => {
+    const surfs = [surf(0, 8, 4), surf(1, 7, 3), surf(2, 6, 6), surf(9, 9, 2)];  // 14 天窗口含 9 天前
+    const r = urgeSurfSummary(surfs, new Date(NOW), 14);
+    expect(r.count).toBe(4);
+    expect(r.avgDrop).toBeCloseTo((4 + 4 + 0 + 7) / 4, 5);
+    expect(r.effectiveRate).toBeCloseTo(3 / 4, 5);
+  });
+
+  it('days 参数控制窗口', () => {
+    const surfs = [surf(0, 8, 4), surf(9, 9, 2)];
+    expect(urgeSurfSummary(surfs, new Date(NOW), 7).count).toBe(1);
+    expect(urgeSurfSummary(surfs, new Date(NOW), 14).count).toBe(2);
+  });
+
+  it('无记录返回 count 0', () => {
+    expect(urgeSurfSummary([], new Date(NOW), 14)).toEqual({ count: 0, avgDrop: 0, effectiveRate: 0 });
   });
 });
 

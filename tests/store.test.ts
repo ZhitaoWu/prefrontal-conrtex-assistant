@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loadState, saveState, createStore, exportJson, SCHEMA_VERSION, defaultState } from '../src/core/store';
+import { loadState, saveState, createStore, exportJson, importJson, SCHEMA_VERSION, defaultState } from '../src/core/store';
 import { ENV_AUDIT_ITEMS, IFTHEN_TEMPLATES, DEFAULT_CUES } from '../src/core/seed';
 
 class MemoryStorage implements Storage {
@@ -133,6 +133,42 @@ describe('createStore', () => {
     off();
     store.setState(s => s);
     expect(calls).toBe(1);
+  });
+});
+
+describe('exportJson / importJson 往返', () => {
+  it('导出→导入 往返等值', () => {
+    const s = defaultState();
+    s.profile.ladderLevel = 4;
+    s.ladderSessions.push({
+      id: 'x', mode: 'real', level: 3, plannedSec: 300, actualSec: 300,
+      status: 'completed', rating: 4, taskNote: '读文献', startedAt: 1, endedAt: 301_000,
+    });
+    s.emotionLogs.push({ ts: 2, coarse: '低落', granular: '空虚' });
+    const restored = importJson(exportJson(s));
+    expect(restored).not.toBeNull();
+    expect(restored!.profile.ladderLevel).toBe(4);
+    expect(restored!.ladderSessions).toEqual(s.ladderSessions);
+    expect(restored!.emotionLogs).toEqual(s.emotionLogs);
+  });
+
+  it('拒绝非本应用 JSON / 缺 data / data 非对象', () => {
+    expect(importJson('{"app":"other","version":1,"data":{}}')).toBeNull();
+    expect(importJson('{"version":1,"data":{}}')).toBeNull();
+    expect(importJson('{"app":"focusladder","version":1}')).toBeNull();
+    expect(importJson('{"app":"focusladder","version":1,"data":"str"}')).toBeNull();
+    expect(importJson('not json at all')).toBeNull();
+  });
+
+  it('拒绝更高版本的数据', () => {
+    expect(importJson(`{"app":"focusladder","version":${SCHEMA_VERSION + 5},"data":{}}`)).toBeNull();
+  });
+
+  it('导入内容经结构防御补齐（复用 loadState 的合并逻辑）', () => {
+    const restored = importJson('{"app":"focusladder","version":1,"data":{"profile":{"onboarded":true}}}');
+    expect(restored!.profile.onboarded).toBe(true);
+    expect(restored!.ladderSessions).toEqual([]);
+    expect(restored!.cues.length).toBe(8);
   });
 });
 

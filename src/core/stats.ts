@@ -2,7 +2,7 @@
 // 留存指标以"7 天滚动完成率 + 失手重启率"替代连续天数 streak（总结论 C7：
 // 中断不清零，复吸记为数据点，核心是复吸后 24 小时内的重启率）。
 
-import type { LadderSession, Lapse, Foundation } from './types';
+import type { LadderSession, Lapse, Foundation, UrgeSurf } from './types';
 import { dayKey, dayKeysEnding } from './dates';
 
 /** 最近 7 个日历日（含今天）中，有 ≥1 次 completed 会话的天数 / 7 */
@@ -49,4 +49,24 @@ export function dailyCounts(events: { ts: number }[], now: Date, days: number): 
     if (idx != null) counts[idx]!++;
   }
   return counts;
+}
+
+export interface UrgeSurfSummary {
+  count: number;
+  avgDrop: number;        // 平均降幅（before − after）
+  effectiveRate: number;  // 降幅 > 0 的比例
+}
+
+/** 冲动冲浪轨迹摘要（内在反馈：让用户看到"冲动会落下去"属于自己的数据） */
+export function urgeSurfSummary(surfs: UrgeSurf[], now: Date, days: number): UrgeSurfSummary {
+  const lo = dayKeysEnding(now, days)[0]!;
+  const inWindow = surfs.filter(s => dayKey(s.ts) >= lo);
+  if (inWindow.length === 0) return { count: 0, avgDrop: 0, effectiveRate: 0 };
+  const drops = inWindow.map(s => s.urgeBefore - s.urgeAfter);
+  const effective = drops.filter(d => d > 0).length;
+  return {
+    count: inWindow.length,
+    avgDrop: drops.reduce((a, b) => a + b, 0) / inWindow.length,
+    effectiveRate: effective / inWindow.length,
+  };
 }

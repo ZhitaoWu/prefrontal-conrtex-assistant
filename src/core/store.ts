@@ -84,6 +84,38 @@ export function exportJson(s: AppState): string {
   );
 }
 
+/** 导入备份 JSON：校验归属与版本，结构防御后返回；非法返回 null（不抛错） */
+export function importJson(text: string): AppState | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (parsed == null || typeof parsed !== 'object') return null;
+  const p = parsed as { app?: unknown; version?: unknown; data?: unknown };
+  if (p.app !== 'focusladder' || p.data == null || typeof p.data !== 'object') return null;
+  if (typeof p.version !== 'number' || p.version > SCHEMA_VERSION) return null;
+  // 结构防御：与默认态逐字段合并（同 loadState 策略），残缺备份也能安全恢复
+  const d = defaultState();
+  const data = p.data as Partial<AppState>;
+  return {
+    profile: { ...d.profile, ...data.profile },
+    ladderSessions: data.ladderSessions ?? d.ladderSessions,
+    sart: data.sart ?? d.sart,
+    gonogo: data.gonogo ?? d.gonogo,
+    emotionLogs: data.emotionLogs ?? d.emotionLogs,
+    urgeSurfs: data.urgeSurfs ?? d.urgeSurfs,
+    ifThenPlans: data.ifThenPlans ?? d.ifThenPlans,
+    envAudit: data.envAudit ?? d.envAudit,
+    contract: data.contract ?? d.contract,
+    lapses: data.lapses ?? d.lapses,
+    foundation: data.foundation ?? d.foundation,
+    cues: data.cues ?? d.cues,
+    bedtimeLogs: data.bedtimeLogs ?? d.bedtimeLogs,
+  };
+}
+
 export interface Store {
   getState(): AppState;
   setState(fn: (s: AppState) => AppState): void;

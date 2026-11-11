@@ -1,9 +1,9 @@
-// 我的：线索库 / if-then / 环境审计 / 行为契约 / 失手记录 / 数据导出 / 外观 / 科学依据
+﻿// 我的：线索库 / if-then / 环境审计 / 行为契约 / 失手记录 / 数据导出 / 外观 / 科学依据
 // 渲染纪律：表单绑定一次于 renderMine；列表操作只局部刷新对应容器（不整页重渲，不丢焦点/草稿）
 import { getState, commit, uid } from './store-binding';
 import { IFTHEN_TEMPLATES } from '../core/seed';
 import { lapseRestartRate } from '../core/stats';
-import { exportJson } from '../core/store';
+import { exportJson, importJson } from '../core/store';
 import { renderScience } from './science';
 import { showTab } from './app';
 import { applyTheme } from '../main';
@@ -24,7 +24,7 @@ export function renderMine(root: HTMLElement): void {
 
   root.innerHTML = `
     <div class="card">
-      <b>线索库</b> · 冲动刹车的 No-Go 刺激（保留 4-10 个）
+      <b>线索库</b> · 冲动刹车要"停住"的东西（保留 4-10 个）
       <div id="cue-list" style="margin:8px 0"></div>
       <div style="display:flex; gap:6px">
         <input id="cue-input" placeholder="添加你最常刷的 App/游戏" style="flex:1"/>
@@ -73,6 +73,9 @@ export function renderMine(root: HTMLElement): void {
       <b>数据</b> · 100% 本机存储
       <p class="dim" style="margin:6px 0">你的所有记录只存在这台设备的浏览器里。</p>
       <button id="export-btn">导出 JSON 备份</button>
+      <button class="secondary" id="import-btn" style="margin-left:8px">导入备份</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none"/>
+      <p class="dim" id="import-result" style="margin:6px 0 0"></p>
     </div>
 
     <div class="card">
@@ -166,6 +169,27 @@ export function renderMine(root: HTMLElement): void {
     a.download = `focusladder-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(a.href), 0);   // 旧 Safari 兼容：延后回收
+  });
+
+  // 导入（覆盖确认 → 校验 → 整体替换；失败给出行内提示，不抛错）
+  const importResult = root.querySelector<HTMLElement>('#import-result')!;
+  root.querySelector('#import-btn')!.addEventListener('click', () => {
+    (root.querySelector('#import-file') as HTMLInputElement).click();
+  });
+  root.querySelector('#import-file')!.addEventListener('change', (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file == null) return;
+    void file.text().then(text => {
+      const restored = importJson(text);
+      if (restored == null) {
+        importResult.textContent = '导入失败：这不是有效的专注阶梯备份文件。';
+        return;
+      }
+      if (!window.confirm('导入将覆盖当前设备上的全部记录（当前数据不会被保留）。确定？')) return;
+      commit(st => ({ ...restored, profile: { ...restored.profile, onboarded: st.profile.onboarded } }));
+      importResult.textContent = '导入成功 ✓';
+      window.setTimeout(() => showTab('mine'), 600);
+    });
   });
 
   // 科学依据

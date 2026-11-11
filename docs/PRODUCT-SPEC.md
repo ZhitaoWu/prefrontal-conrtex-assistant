@@ -105,22 +105,24 @@
 
 ```ts
 LadderSession { id, mode:'guided'|'real', level:1-7, plannedSec, actualSec,
-                status:'completed'|'abandoned', rating?:1-5, startedAt, endedAt }
-SartResult    { date, commissionErrors, rtVariabilityMs, goRtMs, score:0-100 }
-GoNoGoResult  { date, nogoAccuracy, goRtMs, falseAlarms, stimMs }
+                status:'completed'|'abandoned', rating?:1-5, taskNote?, startedAt, endedAt }
+SartResult    { date, commissionErrors, omissions, rtVariabilityMs, goRtMs, score:0-100 }
+GoNoGoResult  { date, nogoAccuracy, goRtMs, falseAlarms, omissions, stimMs }
 EmotionLog    { ts, coarse, granular, note? }
 UrgeSurf      { ts, urgeBefore:0-10, urgeAfter:0-10 }
 IfThenPlan    { id, trigger, action, active, createdAt }
-EnvAuditItem  { id, title, done, doneAt? }
+EnvAuditItem  { id, title, category, done, doneAt? }
 Contract      { text, intensity:'record'|'daily', createdAt }
 Lapse         { ts, trigger:'boredom'|'stress'|'bedtime'|'social'|'habit'|'other', note? }
 Foundation    { date, sleepBucket:0-3, exerciseBucket:0-2 }
 CueItem       { id, name }                  // 冲动刹车线索库
-Profile       { onboarded, ladderLevel, quietMode:'rich'|'fading'|'quiet',
+BedtimeLog    { date, actualLightsOut?, winddownMin?, oneThing? }   // 夜归属键（凌晨归前一晚）
+Profile       { onboarded, ladderLevel, quietMode:'rich'|'fading'|'quiet'(早期字段，保留兼容),
+                feedbackOverride?:'rich'|'fading'|'quiet',
                 baseline?: SartResult & selfRatings, lastActiveDate }
 ```
 
-派生统计（纯函数）：`rolling7 Completion`、`lapseRestartRate`、`emotionGranularity(week)`、`foundationFactor`（睡眠/运动→今日收益系数）。
+派生统计（纯函数）：`rolling7Completion`、`lapseRestartRate`（锚定 startedAt：失手后 24h 内**新开始**的会话才算重启）、`emotionGranularity(week)`（滚动 168h 窗口）、`urgeSurfSummary`（14 天窗口冲动升降）、`foundationFactor`（**睡眠主导**：0.5/0.8/1.0，运动不加分）、`bedtimeAdvice`（最近 2 夜实际熄灯递进 −10 分钟，clamp 21:30 下限）、`deriveFeedbackStage`（首周 rich → 2-3 周 fading → 4 周+ quiet，手动覆盖优先）。日期键统一由 `core/dates.ts` 提供（DST 安全的日历运算）；重评收尾自评为即时体验元素，不落库。
 
 ## 6. 界面地图
 

@@ -1,5 +1,5 @@
-// 趋势页：真实世界指标为主证 + 每日 SART 入口（PRODUCT-SPEC §3.6）
-import { dailyCounts, lapseRestartRate, rolling7Completion } from '../core/stats';
+﻿// 趋势页：真实世界指标为主证 + 每日 SART 入口（PRODUCT-SPEC §3.6）
+import { dailyCounts, lapseRestartRate, rolling7Completion, urgeSurfSummary } from '../core/stats';
 import { granularityThisWeek } from '../core/emotions';
 import { renderSparkline } from '../core/sparkline';
 import { getState } from './store-binding';
@@ -41,12 +41,13 @@ export function renderTrends(root: HTMLElement): void {
   const restart = lapseRestartRate(s.lapses, s.ladderSessions, now);
   const granularity = granularityThisWeek(s.emotionLogs, now);
   const completion = Math.round(rolling7Completion(s.ladderSessions, now) * 100);
+  const surf = urgeSurfSummary(s.urgeSurfs, now, 14);
 
   const hasAnyData = s.sart.length > 0 || s.ladderSessions.length > 0 || s.emotionLogs.length > 0;
 
   root.innerHTML = `
     <div class="card">
-      <b>每日状态测量</b> · SART 90 秒
+      <b>每日状态测量</b> · 90 秒
       <p class="dim" style="margin:6px 0 8px">${sartDoneToday() ? '今日已测量。' : '今日还没测。'}</p>
       <button id="tr-sart" ${sartDoneToday() ? 'disabled' : ''}>${sartDoneToday() ? '今日已测量' : '开始 90 秒测量'}</button>
     </div>
@@ -54,7 +55,7 @@ export function renderTrends(root: HTMLElement): void {
     ${hasAnyData
       ? `
     <div class="card">
-      <b>SART 状态分</b>${baseline != null ? ` <span class="dim">（基线 ${baseline}）</span>` : ''}
+      <b>状态分趋势</b>${baseline != null ? ` <span class="dim">（基线 ${baseline}）</span>` : ''}
       <div style="margin-top:6px">${renderSparkline(sartByDay, { gradId: 'g-sart', label: 'SART 状态分趋势' })}</div>
       <p class="dim">看趋势，不看单点。基线只是起点参照。</p>
     </div>
@@ -75,6 +76,14 @@ export function renderTrends(root: HTMLElement): void {
         <li>${restart == null ? '还没有失手记录——有也正常，记下来就是数据。' : `失手后 24 小时内重启训练：<b>${Math.round(restart * 100)}%</b>（这才是关键指标）`}</li>
       </ul>
     </div>
+
+    ${surf.count > 0 ? `
+    <div class="card">
+      <b>冲动升降</b> · 冲动冲浪轨迹
+      <p style="margin:6px 0 2px">14 天里你陪冲动待过 <b>${surf.count}</b> 次。</p>
+      <p class="dim" style="margin:0 0 4px">冲动强度平均降了 <b>${surf.avgDrop.toFixed(1)}</b> 分（0-10），其中 <b>${Math.round(surf.effectiveRate * 100)}%</b> 的次数冲浪结束后冲动变弱了。</p>
+      <p class="dim" style="margin:0">浪会落下去——这是你自己的数据在说话，不是安慰。</p>
+    </div>` : ''}
 
     <div class="card">
       <b>每日完成块数 / 失手</b>

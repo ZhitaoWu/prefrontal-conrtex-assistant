@@ -32,9 +32,22 @@ export function renderEmotionLog(root: HTMLElement, done: () => void): void {
         <div class="coarse-row">${words.map(w => `<button class="coarse-btn" data-w="${w}">${w}</button>`).join('')}</div>`;
       row.querySelectorAll<HTMLButtonElement>('[data-w]').forEach(b => {
         b.addEventListener('click', () => {
-          const log: EmotionLog = { ts: Date.now(), coarse, granular: b.dataset.w! };
-          commit(s => ({ ...s, emotionLogs: [...s.emotionLogs, log] }));
-          done();
+          // 选定后给一个可选的情境输入（PRODUCT-SPEC §3.3"可附一句情境"；note 字段预留已实现）
+          row.innerHTML = `
+            <p class="dim" style="margin:12px 0 6px"><b>${b.dataset.w}</b>——想附一句是什么情境吗？（可选，回车或点按钮记下）</p>
+            <input id="note-input" placeholder="例如：排队时又开始刷…" style="width:100%"/>
+            <button id="note-save" style="margin-top:8px">记下</button>`;
+          const save = (): void => {
+            const note = row.querySelector<HTMLInputElement>('#note-input')!.value.trim();
+            const log: EmotionLog = { ts: Date.now(), coarse, granular: b.dataset.w!, ...(note ? { note } : {}) };
+            commit(s => ({ ...s, emotionLogs: [...s.emotionLogs, log] }));
+            done();
+          };
+          row.querySelector('#note-save')!.addEventListener('click', save);
+          row.querySelector('#note-input')!.addEventListener('keydown', (e) => {
+            if ((e as KeyboardEvent).key === 'Enter') save();
+          });
+          row.querySelector<HTMLInputElement>('#note-input')!.focus();
         });
       });
     });

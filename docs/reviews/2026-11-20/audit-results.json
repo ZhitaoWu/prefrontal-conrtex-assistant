@@ -1,0 +1,163 @@
+[
+  {
+    "id": "01-shape-validation",
+    "reproduced": true,
+    "validation": [
+      {
+        "payload": {
+          "app": "focusladder",
+          "version": 2,
+          "data": {
+            "ladderSessions": "not-an-array"
+          }
+        },
+        "accepted": true
+      },
+      {
+        "payload": {
+          "app": "focusladder",
+          "version": 2,
+          "data": {
+            "profile": {
+              "ladderLevel": 999
+            }
+          }
+        },
+        "accepted": true
+      },
+      {
+        "payload": {
+          "app": "focusladder",
+          "version": -1,
+          "data": []
+        },
+        "accepted": true
+      }
+    ],
+    "mainText": "",
+    "errors": [
+      "TypeError: s.ladderSessions.some is not a function"
+    ]
+  },
+  {
+    "id": "02-import-markup",
+    "reproduced": true,
+    "probe": "Harmless strong element; no executable payload was used.",
+    "errors": []
+  },
+  {
+    "id": "03-backup-dismissal",
+    "reproduced": true,
+    "remaining": null,
+    "errors": []
+  },
+  {
+    "id": "04-baseline-today",
+    "reproduced": true,
+    "todayMeasurementButton": "开始测量",
+    "errors": []
+  },
+  {
+    "id": "05-partial-measurement",
+    "reproduced": true,
+    "progress": "41 / 78",
+    "storedMeasurements": 1,
+    "simulatedTime": true,
+    "errors": []
+  },
+  {
+    "id": "06-idle-gonogo",
+    "reproduced": true,
+    "recorded": {
+      "date": 1795143720912.448,
+      "nogoAccuracy": 1,
+      "goRtMs": 0,
+      "falseAlarms": 0,
+      "omissions": 45,
+      "stimMs": 900
+    },
+    "actualPresentedStimMs": 1000,
+    "simulatedTime": true,
+    "errors": []
+  },
+  {
+    "id": "07-bedtime-draft",
+    "reproduced": true,
+    "value": "",
+    "errors": []
+  },
+  {
+    "id": "08-active-plans",
+    "reproduced": true,
+    "visiblePlans": 1,
+    "enabledPlans": 2,
+    "errors": []
+  },
+  {
+    "id": "09-modal-focus",
+    "reproduced": true,
+    "initialFocus": {
+      "id": "urge-fab",
+      "inside": false
+    },
+    "nextFocus": {
+      "tag": "BUTTON",
+      "text": "2",
+      "inside": true
+    },
+    "errors": []
+  },
+  {
+    "id": "10-narrow-layout",
+    "reproduced": true,
+    "trends": {
+      "viewport": 320,
+      "width": 329
+    },
+    "mine": {
+      "viewport": 320,
+      "width": 320,
+      "cueInputRight": 233,
+      "addButtonRight": 295
+    },
+    "errors": []
+  },
+  {
+    "id": "11-boredom-exit",
+    "reproduced": true,
+    "buttons": 0,
+    "escapeExits": false,
+    "errors": []
+  },
+  {
+    "id": "12-action-routing",
+    "reproduced": true,
+    "measurementNeedsAnotherClick": true,
+    "trainButtonOpensDirectory": true,
+    "errors": []
+  },
+  {
+    "id": "13-surf-increase-copy",
+    "reproduced": true,
+    "trendText": "冲动强度平均降了 -4.0 分（0-10），其中 0% 的次数冲浪结束后冲动变弱了。",
+    "errors": []
+  },
+  {
+    "id": "14-zero-baseline",
+    "reproduced": true,
+    "hasZeroBaselineLabel": true,
+    "errors": []
+  },
+  {
+    "id": "15-first-offline",
+    "reproduced": true,
+    "title": "专注阶梯",
+    "appText": "",
+    "errors": [],
+    "cached": [
+      "http://127.0.0.1:4173/",
+      "http://127.0.0.1:4173/index.html",
+      "http://127.0.0.1:4173/manifest.webmanifest"
+    ]
+  }
+]

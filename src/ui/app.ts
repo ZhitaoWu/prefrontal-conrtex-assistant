@@ -7,6 +7,8 @@ import { renderMine } from './mine';
 import { mountUrgeSurfButton } from './urge-surf';
 import { getState, commit } from './store-binding';
 import { renderOnboarding } from './onboarding';
+import { renderLadder } from './ladder';
+import { renderSart } from './sart';
 
 export type TabId = 'today' | 'train' | 'emotion' | 'trends' | 'mine';
 
@@ -38,6 +40,16 @@ export function showTab(id: TabId): void {
   switchTab(id);
 }
 
+export function openLadder(level: number, returnTab: TabId): void {
+  switchTab('train');
+  if (mainEl != null) renderLadder(mainEl, () => switchTab(returnTab), level);
+}
+
+export function openSart(returnTab: TabId): void {
+  switchTab(returnTab);
+  if (mainEl != null) renderSart(mainEl, { done: () => switchTab(returnTab) });
+}
+
 export function mountApp(root: HTMLElement): void {
   const state = getState();
   if (!state.profile.onboarded) {
@@ -61,11 +73,22 @@ function mountMain(root: HTMLElement): void {
     notice.innerHTML = `
       <b>本地数据曾被重置</b>
       <p class="dim" style="margin:6px 0 0">之前保存的数据无法读取，应用已从空白开始。原始数据仍保留在浏览器的
-      "focusladder:backup" 存储键中——如需找回，请先导出该键内容再求助恢复。</p>
+      "focusladder:backup" 存储键中。建议先下载并妥善保存，再进行任何恢复操作。</p>
+      <button id="backup-download" style="margin-top:8px">下载原始备份</button>
       <button class="secondary" id="notice-dismiss" style="margin-top:8px">知道了</button>`;
     root.appendChild(notice);
+    notice.querySelector('#backup-download')!.addEventListener('click', () => {
+      const raw = globalThis.localStorage.getItem('focusladder:backup');
+      if (raw == null) return;
+      const blob = new Blob([raw], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `focusladder-original-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    });
     notice.querySelector('#notice-dismiss')!.addEventListener('click', () => {
-      globalThis.localStorage.removeItem('focusladder:backup');
       notice.remove();
     });
   }

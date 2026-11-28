@@ -114,6 +114,28 @@ describe('loadState / saveState', () => {
     expect(st.getItem('focusladder:backup')).toBe(raw);
   });
 
+  it('非法数组和越界档位不会被加载，并保留原始数据供恢复', () => {
+    const st = new MemoryStorage();
+    const raw = JSON.stringify({ schemaVersion: 2, data: {
+      profile: { onboarded: true, ladderLevel: 999, quietMode: 'rich' },
+      ladderSessions: 'not-an-array',
+    } });
+    st.setItem('focusladder:state', raw);
+    expect(loadState(st).profile.onboarded).toBe(false);
+    expect(st.getItem('focusladder:backup')).toBe(raw);
+  });
+
+  it('识别并清除早期跳过基线时写入的占位 0 分', () => {
+    const st = new MemoryStorage();
+    st.setItem('focusladder:state', JSON.stringify({ schemaVersion: 2, data: {
+      profile: { onboarded: true, ladderLevel: 1, quietMode: 'rich', baseline: {
+        sart: { date: 0, commissionErrors: 0, omissions: 0, goRtMs: 0, rtVariabilityMs: 0, score: 0 },
+        selfRatings: { focus: 3, emotion: 3, learning: 3 }, at: 0,
+      } },
+    } }));
+    expect(loadState(st).profile.baseline?.sart).toBeUndefined();
+  });
+
   it('保存的数据带 schemaVersion', () => {
     const st = new MemoryStorage();
     saveState(st, defaultState());
@@ -162,6 +184,9 @@ describe('exportJson / importJson 往返', () => {
 
   it('拒绝更高版本的数据', () => {
     expect(importJson(`{"app":"focusladder","version":${SCHEMA_VERSION + 5},"data":{}}`)).toBeNull();
+    expect(importJson('{"app":"focusladder","version":-1,"data":{}}')).toBeNull();
+    expect(importJson('{"app":"focusladder","version":1,"data":{"profile":{"ladderLevel":999}}}')).toBeNull();
+    expect(importJson('{"app":"focusladder","version":1,"data":{"profile":{},"ladderSessions":"bad"}}')).toBeNull();
   });
 
   it('导入内容经结构防御补齐（复用 loadState 的合并逻辑）', () => {

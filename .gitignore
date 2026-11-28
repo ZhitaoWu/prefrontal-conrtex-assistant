@@ -5,3 +5,16 @@ playwright-report/
 .blob-cache/
 *.local
 .claude/
+
+# 一次性联调/审查产物（截图、录屏、审计结果；报告文档入库，证据不入库）
+*.webm
+.pending.patch
+/audit-*.png
+/desktop-*.png
+/mobile-*.png
+/video-*.png
+/audit-results.json
+/desktop-final-state.json
+/mobile-demo-state.json
+/recording-manifest.json
+/video-validation.json

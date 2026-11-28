@@ -23,7 +23,7 @@ export function renderTrends(root: HTMLElement): void {
     const idx = dayIndexOf(r.date, now, DAYS);
     if (idx >= 0) sartByDay[idx] = r.score;
   }
-  const baseline = s.profile.baseline?.sart.score;
+  const baseline = s.profile.baseline?.sart?.score;
 
   // 每日阶梯档位（当日最高 completed 档）
   const levelByDay: (number | null)[] = Array(DAYS).fill(null);
@@ -81,8 +81,16 @@ export function renderTrends(root: HTMLElement): void {
     <div class="card">
       <b>冲动升降</b> · 冲动冲浪轨迹
       <p style="margin:6px 0 2px">14 天里你陪冲动待过 <b>${surf.count}</b> 次。</p>
-      <p class="dim" style="margin:0 0 4px">冲动强度平均降了 <b>${surf.avgDrop.toFixed(1)}</b> 分（0-10），其中 <b>${Math.round(surf.effectiveRate * 100)}%</b> 的次数冲浪结束后冲动变弱了。</p>
-      <p class="dim" style="margin:0">浪会落下去——这是你自己的数据在说话，不是安慰。</p>
+      <p class="dim" style="margin:0 0 4px">${surf.avgDrop > 0
+        ? `冲动强度平均降低了 <b>${surf.avgDrop.toFixed(1)}</b> 分`
+        : surf.avgDrop < 0
+          ? `冲动强度平均升高了 <b>${Math.abs(surf.avgDrop).toFixed(1)}</b> 分`
+          : '冲动强度平均没有变化'}（0-10）；<b>${Math.round(surf.effectiveRate * 100)}%</b> 的记录在练习后有所减弱。</p>
+      <p class="dim" style="margin:0">${surf.avgDrop > 0
+        ? '这是这段时间的记录，不代表每次都会减弱。'
+        : surf.avgDrop < 0
+          ? '这次记录没有减弱也没关系；可以先暂停，再决定下一步。'
+          : '每次体验都可能不同；先如实记录，不必追求某个结果。'}</p>
     </div>` : ''}
 
     <div class="card">

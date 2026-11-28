@@ -32,7 +32,8 @@ export interface GoNoGoResult {
   goRtMs: number;
   falseAlarms: number;
   omissions: number;
-  stimMs: number;                 // 本会话实际刺激呈现时长（自适应后）
+  stimMs: number;                 // 本会话实际刺激呈现时长
+  nextStimMs?: number;            // 下一次练习使用的自适应刺激时长
 }
 
 export interface EmotionLog {
@@ -107,7 +108,7 @@ export interface Profile {
   ladderLevel: number;            // 当前档 1-7
   quietMode: 'rich' | 'fading' | 'quiet';   // 早期字段（保留兼容），实际反馈阶段见 feedbackOverride + 派生
   feedbackOverride?: 'rich' | 'fading' | 'quiet';   // 完成反馈手动覆盖；undefined = 跟随使用进度递减
-  baseline?: { sart: SartResult; selfRatings: SelfRatings; at: number };
+  baseline?: { sart?: SartResult; selfRatings?: SelfRatings; at: number };
   lastActiveDate?: string;
 }
 

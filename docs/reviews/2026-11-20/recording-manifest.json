@@ -1,0 +1,202 @@
+{
+  "baseURL": "http://127.0.0.1:5173/",
+  "createdAt": "2026-11-20T02:45:43.123Z",
+  "audio": false,
+  "recordings": [
+    {
+      "name": "desktop",
+      "path": "D:\\soft\\JetBrains\\workspace\\pb\\prefrontal-conrtex-assistant\\focusladder-desktop-2026-11-20.webm",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "chapters": [
+        {
+          "second": 1,
+          "label": "首次欢迎与科学边界（全新存储）",
+          "screenshot": "desktop-01-onboarding.png"
+        },
+        {
+          "second": 5,
+          "label": "三轴自评",
+          "screenshot": "desktop-02-self-ratings.png"
+        },
+        {
+          "second": 7,
+          "label": "90 秒基线测量说明",
+          "screenshot": "desktop-03-baseline-instructions.png"
+        },
+        {
+          "second": 100,
+          "label": "基线真实完成（自动化演示作答，非用户能力数据）",
+          "screenshot": "desktop-04-baseline-result.png"
+        },
+        {
+          "second": 102,
+          "label": "今日页：基线完成后仍提示今日未测量",
+          "screenshot": "desktop-05-today.png"
+        },
+        {
+          "second": 104,
+          "label": "今日训练按钮先到训练目录",
+          "screenshot": "desktop-06-train.png"
+        },
+        {
+          "second": 106,
+          "label": "渐进档位",
+          "screenshot": "desktop-07-levels.png"
+        },
+        {
+          "second": 109,
+          "label": "引导与实战模式",
+          "screenshot": "desktop-08-modes.png"
+        },
+        {
+          "second": 111,
+          "label": "2 分钟训练（原速、无时间加速）",
+          "screenshot": "desktop-09-guided.png"
+        },
+        {
+          "second": 241,
+          "label": "完整训练与 10 秒闭合仪式后的自评",
+          "screenshot": "desktop-10-rating.png"
+        },
+        {
+          "second": 244,
+          "label": "训练完成后的今日页",
+          "screenshot": "desktop-11-completed-today.png"
+        },
+        {
+          "second": 246,
+          "label": "首次使用后的趋势页",
+          "screenshot": "desktop-12-trends.png"
+        }
+      ],
+      "completed": true,
+      "durationSec": 248
+    },
+    {
+      "name": "mobile",
+      "path": "D:\\soft\\JetBrains\\workspace\\pb\\prefrontal-conrtex-assistant\\focusladder-mobile-2026-11-20.webm",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "chapters": [
+        {
+          "second": 0,
+          "label": "手机端今日页（合成历史数据）",
+          "screenshot": "mobile-01-today.png"
+        },
+        {
+          "second": 2,
+          "label": "今日训练与行为计划",
+          "screenshot": "mobile-02-today-plan.png"
+        },
+        {
+          "second": 5,
+          "label": "手机端训练目录",
+          "screenshot": "mobile-03-train.png"
+        },
+        {
+          "second": 7,
+          "label": "手机端档位选择",
+          "screenshot": "mobile-04-levels.png"
+        },
+        {
+          "second": 9,
+          "label": "实战任务宣告",
+          "screenshot": "mobile-05-real-task.png"
+        },
+        {
+          "second": 11,
+          "label": "实战计时与提前结束入口",
+          "screenshot": "mobile-06-real-running.png"
+        },
+        {
+          "second": 23,
+          "label": "提前结束仍保留记录，不清零",
+          "screenshot": "mobile-07-abandoned.png"
+        },
+        {
+          "second": 26,
+          "label": "情绪工具目录",
+          "screenshot": "mobile-08-emotion.png"
+        },
+        {
+          "second": 28,
+          "label": "情绪词与情境记录",
+          "screenshot": "mobile-09-emotion-log.png"
+        },
+        {
+          "second": 31,
+          "label": "重评练习：事实与解读",
+          "screenshot": "mobile-10-reappraisal.png"
+        },
+        {
+          "second": 33,
+          "label": "重评收尾反馈",
+          "screenshot": "mobile-11-reappraisal-complete.png"
+        },
+        {
+          "second": 35,
+          "label": "随时可用的冲动入口",
+          "screenshot": "mobile-12-urge-before.png"
+        },
+        {
+          "second": 37,
+          "label": "冲动冲浪呼吸引导",
+          "screenshot": "mobile-13-urge-running.png"
+        },
+        {
+          "second": 47,
+          "label": "14 天趋势（合成演示数据）",
+          "screenshot": "mobile-14-trends.png"
+        },
+        {
+          "second": 49,
+          "label": "完成块数与冲动升降",
+          "screenshot": "mobile-15-trends-detail.png"
+        },
+        {
+          "second": 52,
+          "label": "线索、计划与设置入口",
+          "screenshot": "mobile-16-mine.png"
+        },
+        {
+          "second": 54,
+          "label": "长页面内的行为契约",
+          "screenshot": "mobile-17-contract.png"
+        },
+        {
+          "second": 56,
+          "label": "深色主题设置",
+          "screenshot": "mobile-18-theme.png"
+        },
+        {
+          "second": 58,
+          "label": "手机端深色今日页",
+          "screenshot": "mobile-19-dark-today.png"
+        },
+        {
+          "second": 61,
+          "label": "睡前模式深色界面",
+          "screenshot": "mobile-20-bedtime.png"
+        },
+        {
+          "second": 63,
+          "label": "记录昨晚熄灯与明日一事",
+          "screenshot": "mobile-21-bedtime-plan.png"
+        },
+        {
+          "second": 65,
+          "label": "4-7-8 睡前呼吸",
+          "screenshot": "mobile-22-bedtime-breath.png"
+        }
+      ],
+      "completed": true,
+      "durationSec": 72
+    }
+  ],
+  "errors": []
+}

@@ -26,6 +26,115 @@ export function defaultState(): AppState {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function isSartResult(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return isFiniteNumber(value.date) && isFiniteNumber(value.commissionErrors, 0, 78)
+    && isFiniteNumber(value.omissions, 0, 78) && isFiniteNumber(value.goRtMs, 0, 60_000)
+    && isFiniteNumber(value.rtVariabilityMs, 0, 60_000) && isFiniteNumber(value.score, 0, 100);
+}
+
+function isAppState(value: unknown): value is AppState {
+  if (!isRecord(value) || !isRecord(value.profile)) return false;
+  const profile = value.profile;
+  if (profile.onboarded != null && typeof profile.onboarded !== 'boolean') return false;
+  if (profile.ladderLevel != null && !isFiniteNumber(profile.ladderLevel, 1, 7)) return false;
+  if (profile.quietMode != null && !['rich', 'fading', 'quiet'].includes(String(profile.quietMode))) return false;
+  if (profile.feedbackOverride != null && !['rich', 'fading', 'quiet'].includes(String(profile.feedbackOverride))) return false;
+  if (profile.lastActiveDate != null && !isDateKey(profile.lastActiveDate)) return false;
+  if (profile.baseline != null) {
+    if (!isRecord(profile.baseline) || !isFiniteNumber(profile.baseline.at)) return false;
+    const baseline = profile.baseline;
+    if (baseline.sart != null && !isSartResult(baseline.sart)) return false;
+    if (baseline.selfRatings != null) {
+      const ratings = baseline.selfRatings;
+      if (!isRecord(ratings) || !['focus', 'emotion', 'learning'].every(key => isFiniteNumber(ratings[key], 1, 5))) return false;
+    }
+  }
+  const arrays: Record<string, (item: unknown) => boolean> = {
+    ladderSessions: item => isRecord(item) && isString(item.id) && ['guided', 'real'].includes(String(item.mode))
+      && isFiniteNumber(item.level, 1, 7) && isFiniteNumber(item.plannedSec) && isFiniteNumber(item.actualSec)
+      && ['completed', 'abandoned'].includes(String(item.status)) && isFiniteNumber(item.startedAt)
+      && isFiniteNumber(item.endedAt) && (item.rating == null || isFiniteNumber(item.rating, 1, 5))
+      && (item.taskNote == null || isString(item.taskNote)),
+    sart: isSartResult,
+    gonogo: item => isRecord(item) && isFiniteNumber(item.date) && isFiniteNumber(item.nogoAccuracy, 0, 1)
+      && isFiniteNumber(item.goRtMs) && isFiniteNumber(item.falseAlarms) && isFiniteNumber(item.omissions)
+      && isFiniteNumber(item.stimMs, 400, 1500)
+      && (item.nextStimMs == null || isFiniteNumber(item.nextStimMs, 400, 1500)),
+    emotionLogs: item => isRecord(item) && isFiniteNumber(item.ts) && isString(item.coarse)
+      && isString(item.granular) && (item.note == null || isString(item.note)),
+    urgeSurfs: item => isRecord(item) && isFiniteNumber(item.ts)
+      && isFiniteNumber(item.urgeBefore, 0, 10) && isFiniteNumber(item.urgeAfter, 0, 10),
+    ifThenPlans: item => isRecord(item) && isString(item.id) && isString(item.trigger)
+      && isString(item.action) && typeof item.active === 'boolean' && isFiniteNumber(item.createdAt),
+    envAudit: item => isRecord(item) && isString(item.id) && isString(item.title) && isString(item.category)
+      && typeof item.done === 'boolean' && (item.doneAt == null || isFiniteNumber(item.doneAt)),
+    lapses: item => isRecord(item) && isFiniteNumber(item.ts)
+      && ['boredom', 'stress', 'bedtime', 'social', 'habit', 'other'].includes(String(item.trigger))
+      && (item.note == null || isString(item.note)),
+    foundation: item => isRecord(item) && isDateKey(item.date) && isFiniteNumber(item.sleepBucket, 0, 3)
+      && Number.isInteger(item.sleepBucket) && isFiniteNumber(item.exerciseBucket, 0, 2) && Number.isInteger(item.exerciseBucket),
+    cues: item => isRecord(item) && isString(item.id) && isString(item.name),
+    bedtimeLogs: item => isRecord(item) && isDateKey(item.date)
+      && (item.actualLightsOut == null || (isString(item.actualLightsOut) && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.actualLightsOut)))
+      && (item.winddownMin == null || isFiniteNumber(item.winddownMin))
+      && (item.oneThing == null || isString(item.oneThing)),
+  };
+  if (value.contract != null && !(isRecord(value.contract) && isString(value.contract.text)
+    && ['record', 'daily'].includes(String(value.contract.intensity)) && isFiniteNumber(value.contract.createdAt))) return false;
+  for (const [key, check] of Object.entries(arrays)) {
+    const candidate = value[key];
+    if (candidate != null && (!Array.isArray(candidate) || !candidate.every(check))) return false;
+  }
+  return true;
+}
+
+function mergeState(data: unknown): AppState | null {
+  if (!isAppState(data)) return null;
+  const d = defaultState();
+  const profile = { ...d.profile, ...data.profile };
+  const baseline = profile.baseline;
+  if (baseline?.sart != null && baseline.sart.date === 0 && baseline.sart.score === 0
+    && baseline.sart.commissionErrors === 0 && baseline.sart.omissions === 0
+    && baseline.sart.goRtMs === 0 && baseline.sart.rtVariabilityMs === 0) {
+    const { sart: _placeholder, ...realBaseline } = baseline;
+    profile.baseline = realBaseline;
+  }
+  return {
+    profile,
+    ladderSessions: data.ladderSessions ?? d.ladderSessions,
+    sart: data.sart ?? d.sart,
+    gonogo: data.gonogo ?? d.gonogo,
+    emotionLogs: data.emotionLogs ?? d.emotionLogs,
+    urgeSurfs: data.urgeSurfs ?? d.urgeSurfs,
+    ifThenPlans: data.ifThenPlans ?? d.ifThenPlans,
+    envAudit: data.envAudit ?? d.envAudit,
+    contract: data.contract ?? d.contract,
+    lapses: data.lapses ?? d.lapses,
+    foundation: data.foundation ?? d.foundation,
+    cues: data.cues ?? d.cues,
+    bedtimeLogs: data.bedtimeLogs ?? d.bedtimeLogs,
+  };
+}
+
 interface Persisted {
   schemaVersion: number;
   data: AppState;
@@ -42,33 +151,18 @@ export function loadState(storage: Storage): AppState {
     return defaultState();
   }
   const p = parsed as Partial<Persisted>;
-  if (p == null || typeof p !== 'object' || typeof p.data !== 'object' || p.data == null) {
+  if (!isRecord(p) || !isFiniteNumber(p.schemaVersion ?? SCHEMA_VERSION, 1, SCHEMA_VERSION)
+    || !Number.isInteger(p.schemaVersion ?? SCHEMA_VERSION) || !isRecord(p.data)) {
     storage.setItem(BACKUP_KEY, raw);
     return defaultState();
   }
   // 未来版本的数据（schemaVersion 高于当前）：备份后回落，避免按未知结构加载
-  if (p.schemaVersion != null && p.schemaVersion > SCHEMA_VERSION) {
+  const state = mergeState(p.data);
+  if (state == null) {
     storage.setItem(BACKUP_KEY, raw);
     return defaultState();
   }
-  // 结构防御：与默认态逐字段合并，缺失的数组/对象全部补齐——残缺数据不白屏
-  const d = defaultState();
-  const data = p.data as Partial<AppState>;
-  return {
-    profile: { ...d.profile, ...data.profile },
-    ladderSessions: data.ladderSessions ?? d.ladderSessions,
-    sart: data.sart ?? d.sart,
-    gonogo: data.gonogo ?? d.gonogo,
-    emotionLogs: data.emotionLogs ?? d.emotionLogs,
-    urgeSurfs: data.urgeSurfs ?? d.urgeSurfs,
-    ifThenPlans: data.ifThenPlans ?? d.ifThenPlans,
-    envAudit: data.envAudit ?? d.envAudit,
-    contract: data.contract ?? d.contract,
-    lapses: data.lapses ?? d.lapses,
-    foundation: data.foundation ?? d.foundation,
-    cues: data.cues ?? d.cues,
-    bedtimeLogs: data.bedtimeLogs ?? d.bedtimeLogs,
-  };
+  return state;
 }
 
 export function saveState(storage: Storage, s: AppState): void {
@@ -94,26 +188,9 @@ export function importJson(text: string): AppState | null {
   }
   if (parsed == null || typeof parsed !== 'object') return null;
   const p = parsed as { app?: unknown; version?: unknown; data?: unknown };
-  if (p.app !== 'focusladder' || p.data == null || typeof p.data !== 'object') return null;
-  if (typeof p.version !== 'number' || p.version > SCHEMA_VERSION) return null;
-  // 结构防御：与默认态逐字段合并（同 loadState 策略），残缺备份也能安全恢复
-  const d = defaultState();
-  const data = p.data as Partial<AppState>;
-  return {
-    profile: { ...d.profile, ...data.profile },
-    ladderSessions: data.ladderSessions ?? d.ladderSessions,
-    sart: data.sart ?? d.sart,
-    gonogo: data.gonogo ?? d.gonogo,
-    emotionLogs: data.emotionLogs ?? d.emotionLogs,
-    urgeSurfs: data.urgeSurfs ?? d.urgeSurfs,
-    ifThenPlans: data.ifThenPlans ?? d.ifThenPlans,
-    envAudit: data.envAudit ?? d.envAudit,
-    contract: data.contract ?? d.contract,
-    lapses: data.lapses ?? d.lapses,
-    foundation: data.foundation ?? d.foundation,
-    cues: data.cues ?? d.cues,
-    bedtimeLogs: data.bedtimeLogs ?? d.bedtimeLogs,
-  };
+  if (!isRecord(p) || p.app !== 'focusladder' || !isRecord(p.data)
+    || !isFiniteNumber(p.version, 1, SCHEMA_VERSION) || !Number.isInteger(p.version)) return null;
+  return mergeState(p.data);
 }
 
 export interface Store {

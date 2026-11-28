@@ -69,9 +69,11 @@ function step2(root: HTMLElement, finish: () => void): void {
       emotion: picked.emotion ?? 3,
       learning: picked.learning ?? 3,
     };
-    commit(s => ({ ...s, profile: { ...s.profile, baseline: { sart: s.profile.baseline?.sart ?? {
-      date: 0, commissionErrors: 0, omissions: 0, goRtMs: 0, rtVariabilityMs: 0, score: 0,
-    }, selfRatings: ratings, at: Date.now() } } }));
+    commit(s => ({ ...s, profile: { ...s.profile, baseline: {
+      ...(s.profile.baseline?.sart != null ? { sart: s.profile.baseline.sart } : {}),
+      selfRatings: ratings,
+      at: Date.now(),
+    } } }));
     step3(root, finish);
   });
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateGoNoGoTrials, nextStimMs, scoreGoNoGo } from '../src/core/gonogo';
+import { generateGoNoGoTrials, nextStimMs, scoreGoNoGo, isGoNoGoScoreValid } from '../src/core/gonogo';
 
 const seqRng = (vals: number[]) => { let i = 0; return () => vals[i++ % vals.length]!; };
 
@@ -73,5 +73,30 @@ describe('scoreGoNoGo', () => {
     expect(r.falseAlarms).toBe(0);
     expect(r.omissions).toBe(1);             // trial2 go 未按
     expect(r.goRtMs).toBe(400);
+  });
+
+  it('全程无反应不会被认定为有效测量或获得虚假的 100% 停住比例', () => {
+    const r = scoreGoNoGo(trials.map(t => ({ trialIndex: t.index, rtMs: null })), trials);
+    expect(r.nogoAccuracy).toBe(1);
+    expect(r.goResponseRate).toBe(0);
+    expect(isGoNoGoScoreValid(r)).toBe(false);
+  });
+
+  it('只有 Go 反应率达到 60% 且存在反应时才允许保存结果', () => {
+    const valid = scoreGoNoGo([
+      { trialIndex: 0, rtMs: 400 },
+      { trialIndex: 1, rtMs: null },
+      { trialIndex: 2, rtMs: 420 },
+      { trialIndex: 3, rtMs: null },
+    ], trials);
+    expect(valid.goResponseRate).toBe(1);
+    expect(isGoNoGoScoreValid(valid)).toBe(true);
+    const tooFewResponses = scoreGoNoGo([
+      { trialIndex: 0, rtMs: 400 },
+      { trialIndex: 1, rtMs: null },
+      { trialIndex: 2, rtMs: null },
+      { trialIndex: 3, rtMs: null },
+    ], trials);
+    expect(isGoNoGoScoreValid(tooFewResponses)).toBe(false);
   });
 });

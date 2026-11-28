@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 2,
+  "data": {
+    "profile": {
+      "onboarded": true,
+      "ladderLevel": 1,
+      "quietMode": "rich",
+      "baseline": {
+        "sart": {
+          "date": 1795142843403,
+          "commissionErrors": 0,
+          "omissions": 0,
+          "goRtMs": 285,
+          "rtVariabilityMs": 27,
+          "score": 100
+        },
+        "selfRatings": {
+          "focus": 3,
+          "emotion": 3,
+          "learning": 3
+        },
+        "at": 1795142843403
+      }
+    },
+    "ladderSessions": [
+      {
+        "id": "xlzrrzrtmwods08q",
+        "mode": "guided",
+        "level": 1,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "startedAt": 1795142854767,
+        "endedAt": 1795142974778,
+        "rating": 4
+      }
+    ],
+    "sart": [],
+    "gonogo": [],
+    "emotionLogs": [],
+    "urgeSurfs": [],
+    "ifThenPlans": [],
+    "envAudit": [
+      {
+        "id": "env1",
+        "title": "把最常刷的短视频 App 移出首屏（收到文件夹深处）",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "env2",
+        "title": "关闭所有非真人消息的通知（保留家人/工作置顶联系）",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "env3",
+        "title": "学习/工作时把手机放在另一个房间或视线外",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "env4",
+        "title": "睡前把手机放在卧室外充电",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "env5",
+        "title": "把手机屏幕调为灰度显示",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "beh1",
+        "title": "卸载最上瘾的 1 个 App，先试一周",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "beh2",
+        "title": "吃饭时不看手机",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "beh3",
+        "title": "排队/等车时，用观察四周代替掏手机",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "beh4",
+        "title": "睡前 30 分钟断屏",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "beh5",
+        "title": "起床后 30 分钟内不看手机",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "alt1",
+        "title": "床头放一本纸质书",
+        "category": "替代",
+        "done": false
+      },
+      {
+        "id": "alt2",
+        "title": "准备一条 10 分钟的散步路线",
+        "category": "替代",
+        "done": false
+      },
+      {
+        "id": "alt3",
+        "title": "写下 3 件低刺激但让自己舒服的事",
+        "category": "替代",
+        "done": false
+      },
+      {
+        "id": "alt4",
+        "title": "给\"想刷\"的时刻准备一个固定替代动作（如 3 次深呼吸）",
+        "category": "替代",
+        "done": false
+      },
+      {
+        "id": "alt5",
+        "title": "把本周最想完成的一件深度任务写在便签上贴在桌前",
+        "category": "替代",
+        "done": false
+      }
+    ],
+    "contract": null,
+    "lapses": [],
+    "foundation": [
+      {
+        "date": "2026-11-20",
+        "sleepBucket": 2,
+        "exerciseBucket": 1
+      }
+    ],
+    "cues": [
+      {
+        "id": "cue0",
+        "name": "抖音"
+      },
+      {
+        "id": "cue1",
+        "name": "快手"
+      },
+      {
+        "id": "cue2",
+        "name": "B站"
+      },
+      {
+        "id": "cue3",
+        "name": "小红书"
+      },
+      {
+        "id": "cue4",
+        "name": "微信视频号"
+      },
+      {
+        "id": "cue5",
+        "name": "微博"
+      },
+      {
+        "id": "cue6",
+        "name": "王者荣耀"
+      },
+      {
+        "id": "cue7",
+        "name": "原神"
+      }
+    ],
+    "bedtimeLogs": []
+  }
+}

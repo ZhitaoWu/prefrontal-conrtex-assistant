@@ -18,10 +18,12 @@ export function mountUrgeSurfButton(root: HTMLElement): void {
 let activeGuide: { stop(): void } | null = null;
 
 export function openUrgeSurf(): void {
+  const restoreTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement('div');
   overlay.id = 'urge-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', '冲动冲浪练习');
   overlay.innerHTML = `
     <div class="card urge-card">
       <p>冲动来了。先别动——它像浪，会升起，也会落下去。</p>
@@ -34,21 +36,39 @@ export function openUrgeSurf(): void {
   document.body.appendChild(overlay);
 
   const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') close(); };
+  const onTrapFocus = (e: KeyboardEvent): void => {
+    if (e.key !== 'Tab') return;
+    const focusable = [...overlay.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (first == null || last == null) return;
+    if (e.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
   document.addEventListener('keydown', onKey);
+  document.addEventListener('keydown', onTrapFocus);
   function close(): void {
     activeGuide?.stop();
     activeGuide = null;
     document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keydown', onTrapFocus);
     overlay.remove();
+    if (restoreTarget?.isConnected) restoreTarget.focus();
   }
   overlay.querySelector('#urge-cancel')!.addEventListener('click', close);
 
   overlay.querySelectorAll<HTMLButtonElement>('.rate-btn').forEach(b => {
-    b.addEventListener('click', () => startSurf(overlay, Number(b.dataset.v)));
+    b.addEventListener('click', () => startSurf(overlay, Number(b.dataset.v), close));
   });
+  overlay.querySelector<HTMLButtonElement>('.rate-btn')?.focus();
 }
 
-function startSurf(overlay: HTMLElement, before: number): void {
+function startSurf(overlay: HTMLElement, before: number, close: () => void): void {
   ensureCtx();
   overlay.innerHTML = `
     <div class="card urge-card">
@@ -80,7 +100,8 @@ function startSurf(overlay: HTMLElement, before: number): void {
       timerEl.textContent = String(Math.max(remain, 0));
       if (remain <= 0) {
         guide.stop();
-        finish(overlay, before);
+        activeGuide = null;
+        finish(overlay, before, close);
       }
     },
   );
@@ -90,11 +111,13 @@ function startSurf(overlay: HTMLElement, before: number): void {
   // 提前结束：同样完成后测（冲动可能已经变化），记录真实结果
   overlay.querySelector('#surf-quit')!.addEventListener('click', () => {
     guide.stop();
-    finish(overlay, before);
+    activeGuide = null;
+    finish(overlay, before, close);
   });
+  overlay.querySelector<HTMLButtonElement>('#surf-quit')!.focus();
 }
 
-function finish(overlay: HTMLElement, before: number): void {
+function finish(overlay: HTMLElement, before: number, close: () => void): void {
   overlay.innerHTML = `
     <div class="card urge-card">
       <p>浪头过去了。现在的冲动（0-10）？</p>
@@ -107,7 +130,8 @@ function finish(overlay: HTMLElement, before: number): void {
     b.addEventListener('click', () => {
       const rec: UrgeSurf = { ts: Date.now(), urgeBefore: before, urgeAfter: Number(b.dataset.v) };
       commit(s => ({ ...s, urgeSurfs: [...s.urgeSurfs, rec] }));
-      overlay.remove();
+      close();
     });
   });
+  overlay.querySelector<HTMLButtonElement>('.rate-btn')?.focus();
 }

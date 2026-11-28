@@ -4,7 +4,7 @@ import { LADDER_LEVELS } from '../core/ladder';
 import { bedtimeAdvice, isEveningNow } from '../core/bedtime';
 import { getState, commit, todayKey } from './store-binding';
 import { sartDoneToday } from './sart';
-import { showTab } from './app';
+import { showTab, openLadder, openSart } from './app';
 import { renderBedtime } from './bedtime';
 import { escapeHtml } from './escape';
 import { getTodayUsageSec } from './usage';
@@ -15,7 +15,7 @@ export function renderToday(root: HTMLElement): void {
   const s = getState();
   const completion = Math.round(rolling7Completion(s.ladderSessions, new Date()) * 100);
   const todayFoundation = s.foundation.find(f => f.date === todayKey());
-  const activePlan = s.ifThenPlans.find(p => p.active);
+  const activePlans = s.ifThenPlans.filter(p => p.active);
   const trainedToday = s.ladderSessions.some(
     x => x.status === 'completed' && new Date(x.startedAt).toDateString() === new Date().toDateString(),
   );
@@ -72,10 +72,10 @@ export function renderToday(root: HTMLElement): void {
       ${trainedToday ? '<p class="dim" style="margin-top:8px">今天的训练结束了，去线下吧。</p>' : ''}
     </div>
 
-    ${activePlan != null ? `
+    ${activePlans.length > 0 ? `
     <div class="card">
-      <b>今日的一句</b>
-      <p style="margin:6px 0 0">${escapeHtml(activePlan.trigger)}，${escapeHtml(activePlan.action)}。</p>
+      <b>今日计划</b>
+      ${activePlans.map(plan => `<p style="margin:6px 0 0">${escapeHtml(plan.trigger)}，${escapeHtml(plan.action)}。</p>`).join('')}
     </div>` : ''}
 
     ${s.contract != null && s.contract.intensity === 'daily' ? `
@@ -128,6 +128,6 @@ export function renderToday(root: HTMLElement): void {
     renderBedtime(root, () => showTab('today'));
   });
 
-  root.querySelector('#t-sart')!.addEventListener('click', () => showTab('trends'));
-  root.querySelector('#t-train')!.addEventListener('click', () => showTab('train'));
+  root.querySelector('#t-sart')!.addEventListener('click', () => openSart('today'));
+  root.querySelector('#t-train')!.addEventListener('click', () => openLadder(s.profile.ladderLevel, 'today'));
 }

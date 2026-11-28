@@ -97,7 +97,7 @@ export function renderSparkline(values: (number | null)[], opts: SparklineOption
     })
     .join('');
 
-  return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">
+  return `<svg width="100%" height="auto" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">
     <defs>
       <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.30"/>

@@ -15,9 +15,16 @@ export interface GoNoGoResponse {
 
 export interface GoNoGoScore {
   nogoAccuracy: number; // 0-1，正确抑制比例
+  goResponseRate: number;
   goRtMs: number;
   falseAlarms: number;  // 对线索（noGo）误按 = 冲动"失手"
   omissions: number;
+}
+
+export const MIN_GO_RESPONSE_RATE = 0.6;
+
+export function isGoNoGoScoreValid(score: GoNoGoScore): boolean {
+  return score.goRtMs > 0 && score.goResponseRate >= MIN_GO_RESPONSE_RATE;
 }
 
 /**
@@ -76,6 +83,7 @@ export function scoreGoNoGo(responses: GoNoGoResponse[], trials: GoNoGoTrial[]):
   let nogoCorrect = 0;
   let falseAlarms = 0;
   let omissions = 0;
+  let goTotal = 0;
   const goRts: number[] = [];
 
   for (const t of trials) {
@@ -86,6 +94,7 @@ export function scoreGoNoGo(responses: GoNoGoResponse[], trials: GoNoGoTrial[]):
       if (pressed) falseAlarms++;
       else nogoCorrect++;
     } else {
+      goTotal++;
       if (!pressed) omissions++;
       else goRts.push(resp!.rtMs!);
     }
@@ -93,6 +102,7 @@ export function scoreGoNoGo(responses: GoNoGoResponse[], trials: GoNoGoTrial[]):
 
   return {
     nogoAccuracy: nogoTotal > 0 ? nogoCorrect / nogoTotal : 1,
+    goResponseRate: goTotal > 0 ? (goTotal - omissions) / goTotal : 0,
     goRtMs: goRts.length > 0 ? goRts.reduce((a, b) => a + b, 0) / goRts.length : 0,
     falseAlarms,
     omissions,

@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 2,
+  "data": {
+    "profile": {
+      "onboarded": true,
+      "ladderLevel": 3,
+      "quietMode": "rich",
+      "baseline": {
+        "sart": {
+          "date": 1795142843403,
+          "commissionErrors": 0,
+          "omissions": 0,
+          "goRtMs": 285,
+          "rtVariabilityMs": 27,
+          "score": 100
+        },
+        "selfRatings": {
+          "focus": 3,
+          "emotion": 3,
+          "learning": 3
+        },
+        "at": 1795142843403
+      }
+    },
+    "ladderSessions": [
+      {
+        "id": "demo-0",
+        "mode": "guided",
+        "level": 1,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 3,
+        "startedAt": 1794019792953,
+        "endedAt": 1794019912953
+      },
+      {
+        "id": "demo-1",
+        "mode": "real",
+        "level": 1,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 4,
+        "startedAt": 1794106192953,
+        "endedAt": 1794106312953
+      },
+      {
+        "id": "demo-2",
+        "mode": "guided",
+        "level": 1,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 3,
+        "startedAt": 1794192592953,
+        "endedAt": 1794192712953
+      },
+      {
+        "id": "demo-3",
+        "mode": "real",
+        "level": 1,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 4,
+        "startedAt": 1794278992953,
+        "endedAt": 1794279112953
+      },
+      {
+        "id": "demo-4",
+        "mode": "guided",
+        "level": 2,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 3,
+        "startedAt": 1794365392953,
+        "endedAt": 1794365512953
+      },
+      {
+        "id": "demo-5",
+        "mode": "real",
+        "level": 2,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 4,
+        "startedAt": 1794451792953,
+        "endedAt": 1794451912953
+      },
+      {
+        "id": "demo-6",
+        "mode": "guided",
+        "level": 2,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 3,
+        "startedAt": 1794538192953,
+        "endedAt": 1794538312953
+      },
+      {
+        "id": "demo-7",
+        "mode": "real",
+        "level": 2,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 4,
+        "startedAt": 1794624592953,
+        "endedAt": 1794624712953
+      },
+      {
+        "id": "demo-8",
+        "mode": "guided",
+        "level": 3,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 3,
+        "startedAt": 1794710992953,
+        "endedAt": 1794711112953
+      },
+      {
+        "id": "demo-9",
+        "mode": "real",
+        "level": 3,
+        "plannedSec": 120,
+        "actualSec": 120,
+        "status": "completed",
+        "rating": 4,
+        "startedAt": 1794797392953,
+        "endedAt": 1794797512953
+      }
+    ],
+    "sart": [
+      {
+        "date": 1794019792953,
+        "commissionErrors": 4,
+        "omissions": 0,
+        "goRtMs": 450,
+        "rtVariabilityMs": 120,
+        "score": 45
+      },
+      {
+        "date": 1794106192953,
+        "commissionErrors": 4,
+        "omissions": 1,
+        "goRtMs": 446,
+        "rtVariabilityMs": 117,
+        "score": 48
+      },
+      {
+        "date": 1794192592953,
+        "commissionErrors": 4,
+        "omissions": 2,
+        "goRtMs": 442,
+        "rtVariabilityMs": 114,
+        "score": 51
+      },
+      {
+        "date": 1794278992953,
+        "commissionErrors": 3,
+        "omissions": 0,
+        "goRtMs": 438,
+        "rtVariabilityMs": 111,
+        "score": 54
+      },
+      {
+        "date": 1794365392953,
+        "commissionErrors": 3,
+        "omissions": 1,
+        "goRtMs": 434,
+        "rtVariabilityMs": 108,
+        "score": 57
+      },
+      {
+        "date": 1794451792953,
+        "commissionErrors": 3,
+        "omissions": 2,
+        "goRtMs": 430,
+        "rtVariabilityMs": 105,
+        "score": 60
+      },
+      {
+        "date": 1794538192953,
+        "commissionErrors": 2,
+        "omissions": 0,
+        "goRtMs": 426,
+        "rtVariabilityMs": 102,
+        "score": 63
+      },
+      {
+        "date": 1794624592953,
+        "commissionErrors": 2,
+        "omissions": 1,
+        "goRtMs": 422,
+        "rtVariabilityMs": 99,
+        "score": 66
+      },
+      {
+        "date": 1794710992953,
+        "commissionErrors": 2,
+        "omissions": 2,
+        "goRtMs": 418,
+        "rtVariabilityMs": 96,
+        "score": 69
+      },
+      {
+        "date": 1794797392953,
+        "commissionErrors": 1,
+        "omissions": 0,
+        "goRtMs": 414,
+        "rtVariabilityMs": 93,
+        "score": 72
+      }
+    ],
+    "gonogo": [],
+    "emotionLogs": [
+      {
+        "ts": 1795142992953,
+        "coarse": "烦躁",
+        "granular": "不耐烦"
+      },
+      {
+        "ts": 1795056592953,
+        "coarse": "烦躁",
+        "granular": "疲惫"
+      },
+      {
+        "ts": 1794970192953,
+        "coarse": "烦躁",
+        "granular": "担忧"
+      },
+      {
+        "ts": 1794883792953,
+        "coarse": "烦躁",
+        "granular": "空虚"
+      },
+      {
+        "ts": 1794797392953,
+        "coarse": "烦躁",
+        "granular": "挫败"
+      }
+    ],
+    "urgeSurfs": [
+      {
+        "ts": 1795056592953,
+        "urgeBefore": 8,
+        "urgeAfter": 4
+      }
+    ],
+    "ifThenPlans": [
+      {
+        "id": "demo-plan",
+        "trigger": "当我想无意识打开短视频",
+        "action": "我就先放下手机呼吸三次",
+        "active": true,
+        "createdAt": 1794278992953
+      }
+    ],
+    "envAudit": [
+      {
+        "id": "env1",
+        "title": "把最常刷的短视频 App 移出首屏（收到文件夹深处）",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "env2",
+        "title": "关闭所有非真人消息的通知（保留家人/工作置顶联系）",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "env3",
+        "title": "学习/工作时把手机放在另一个房间或视线外",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "env4",
+        "title": "睡前把手机放在卧室外充电",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "env5",
+        "title": "把手机屏幕调为灰度显示",
+        "category": "环境",
+        "done": false
+      },
+      {
+        "id": "beh1",
+        "title": "卸载最上瘾的 1 个 App，先试一周",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "beh2",
+        "title": "吃饭时不看手机",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "beh3",
+        "title": "排队/等车时，用观察四周代替掏手机",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "beh4",
+        "title": "睡前 30 分钟断屏",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "beh5",
+        "title": "起床后 30 分钟内不看手机",
+        "category": "行为",
+        "done": false
+      },
+      {
+        "id": "alt1",
+        "title": "床头放一本纸质书",
+        "category": "替代",
+        "done": false
+      },
+      {
+        "id": "alt2",
+        "title": "准备一条 10 分钟的散步路线",
+        "category": "替代",
+        "done": false
+      },
+      {
+        "id": "alt3",
+        "title": "写下 3 件低刺激但让自己舒服的事",
+        "category": "替代",
+        "done": false
+      },
+      {
+        "id": "alt4",
+        "title": "给\"想刷\"的时刻准备一个固定替代动作（如 3 次深呼吸）",
+        "category": "替代",
+        "done": false
+      },
+      {
+        "id": "alt5",
+        "title": "把本周最想完成的一件深度任务写在便签上贴在桌前",
+        "category": "替代",
+        "done": false
+      }
+    ],
+    "contract": {
+      "text": "演示约定：每天给真正想做的事两分钟",
+      "intensity": "daily",
+      "createdAt": 1795056592953
+    },
+    "lapses": [],
+    "foundation": [
+      {
+        "date": "2026-11-20",
+        "sleepBucket": 2,
+        "exerciseBucket": 1
+      }
+    ],
+    "cues": [
+      {
+        "id": "cue0",
+        "name": "抖音"
+      },
+      {
+        "id": "cue1",
+        "name": "快手"
+      },
+      {
+        "id": "cue2",
+        "name": "B站"
+      },
+      {
+        "id": "cue3",
+        "name": "小红书"
+      },
+      {
+        "id": "cue4",
+        "name": "微信视频号"
+      },
+      {
+        "id": "cue5",
+        "name": "微博"
+      },
+      {
+        "id": "cue6",
+        "name": "王者荣耀"
+      },
+      {
+        "id": "cue7",
+        "name": "原神"
+      }
+    ],
+    "bedtimeLogs": []
+  }
+}

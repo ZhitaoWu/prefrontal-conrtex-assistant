@@ -23,8 +23,8 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
   root.innerHTML = `
     <div class="card bedtime-card">
       <b>🌙 睡前模式</b>
-      <p style="margin:8px 0 4px; font-size:22px; font-weight:600">今晚建议 <span style="color:#9fc2e2">${advice.adviceHM}</span> 放下手机</p>
-      <p class="dim" style="margin:0 0 4px">${basisText}</p>
+      <p style="margin:8px 0 4px; font-size:22px; font-weight:600">今晚建议 <span id="bt-advice-time" style="color:#9fc2e2">${advice.adviceHM}</span> 放下手机</p>
+      <p class="dim" id="bt-advice-basis" style="margin:0 0 4px">${basisText}</p>
     </div>
 
     <div class="card">
@@ -76,7 +76,15 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
       if (idx >= 0) logs[idx] = entry; else logs.push(entry);
       return { ...st, bedtimeLogs: logs };
     });
-    renderBedtime(root, done); // 重渲染刷新建议
+    const nextAdvice = bedtimeAdvice(getState().bedtimeLogs, now);
+    const nextBasis = nextAdvice.basis === 'progressive'
+      ? '比昨晚提前 10 分钟，渐进可持续'
+      : nextAdvice.basis === 'floored'
+        ? '不早于 21:30——过度提前反而容易失败'
+        : '从今晚开始，建立你的熄灯节奏';
+    root.querySelector<HTMLElement>('#bt-advice-time')!.textContent = nextAdvice.adviceHM;
+    root.querySelector<HTMLElement>('#bt-advice-basis')!.textContent = nextBasis;
+    root.querySelector<HTMLElement>('#bt-lights-saved')!.textContent = '已记录';
   });
 
   // 明日一事

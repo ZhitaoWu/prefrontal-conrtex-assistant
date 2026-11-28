@@ -1,0 +1,24 @@
+[
+  {
+    "name": "desktop",
+    "durationSec": 248.48,
+    "width": 1280,
+    "height": 900,
+    "seekVerified": [
+      5,
+      115,
+      245
+    ]
+  },
+  {
+    "name": "mobile",
+    "durationSec": 72.92,
+    "width": 390,
+    "height": 844,
+    "seekVerified": [
+      3,
+      36,
+      68
+    ]
+  }
+]

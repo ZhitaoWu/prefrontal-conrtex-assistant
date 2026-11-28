@@ -1,7 +1,7 @@
 // 冲动刹车：线索特异性 Go/No-Go 训练流程（PRODUCT-SPEC §3.2）
 // 口径：冲动管理练习（不称"提升自控力"）。反馈固定中性，无连击无随机奖励（总结论 C8）。
 
-import { generateGoNoGoTrials, scoreGoNoGo, nextStimMs } from '../core/gonogo';
+import { generateGoNoGoTrials, scoreGoNoGo, nextStimMs, isGoNoGoScoreValid, MIN_GO_RESPONSE_RATE } from '../core/gonogo';
 import { NEUTRAL_WORDS } from '../core/seed';
 import type { GoNoGoResult } from '../core/types';
 import { getState, commit } from './store-binding';
@@ -45,9 +45,13 @@ function start(root: HTMLElement, n: number, done: () => void): void {
   const trials = generateGoNoGoTrials(NEUTRAL_WORDS, cues, n, 0.25, Math.random);
   const responses: { trialIndex: number; rtMs: number | null }[] = [];
   const stimShownAt = { t: 0 };
-  let stimMs = state.gonogo.length > 0 ? state.gonogo[state.gonogo.length - 1]!.stimMs : START_STIM_MS;
+  const previous = state.gonogo[state.gonogo.length - 1];
+  let stimMs = previous?.nextStimMs ?? previous?.stimMs ?? START_STIM_MS;
   let cancelled = false;
+  let finished = false;
   let currentListener: (() => void) | null = null;
+  let stimulusTimer: number | undefined;
+  let intervalTimer: number | undefined;
 
   // document 级监听 + AbortController：焦点在 body 时键盘也可作答；finish 时统一清理，不残留
   const ac = new AbortController();
@@ -88,20 +92,24 @@ function start(root: HTMLElement, n: number, done: () => void): void {
       responses.push({ trialIndex: t.index, rtMs: Math.round(performance.now() - stimShownAt.t) });
     };
 
-    window.setTimeout(() => {
+    stimulusTimer = window.setTimeout(() => {
       // 刺激窗口结束
       if (!answered) responses.push({ trialIndex: t.index, rtMs: null });
       currentListener = null;
       stimEl.textContent = '';
       const iti = 600 + Math.random() * 600;
       i++;
-      window.setTimeout(nextTrial, iti);
+      intervalTimer = window.setTimeout(nextTrial, iti);
     }, stimMs);
   }
   nextTrial();
 
   function finish(): void {
+    if (finished) return;
+    finished = true;
     currentListener = null;
+    if (stimulusTimer != null) window.clearTimeout(stimulusTimer);
+    if (intervalTimer != null) window.clearTimeout(intervalTimer);
     ac.abort();   // 移除本会话的全部监听
     // 中途退出且完成不足 80%：不计入练习曲线，也不更新自适应难度（残缺数据的准确率会拉偏 stimMs）
     if (responses.length < trials.length * 0.8) {
@@ -114,9 +122,18 @@ function start(root: HTMLElement, n: number, done: () => void): void {
       root.querySelector('#gng-ok')!.addEventListener('click', done);
       return;
     }
-    const score = scoreGoNoGo(responses, trials.slice(0, responses.length));
-    // 自适应下一轮的刺激时长（BrainHQ 式诚实自适应）
-    stimMs = nextStimMs(stimMs, score.nogoAccuracy);
+    const score = scoreGoNoGo(responses, trials);
+    if (!isGoNoGoScoreValid(score)) {
+      root.innerHTML = `
+        <div class="card">
+          <h2 style="margin:0 0 8px">本次未形成有效测量</h2>
+          <p class="dim" style="margin:0 0 12px">本练习需要至少对 ${Math.round(MIN_GO_RESPONSE_RATE * 100)}% 的中性词作出反应，才能计算停住比例和调整下一轮时长。本次没有保存结果，也没有改变难度。</p>
+          <button id="gng-ok">好的</button>
+        </div>`;
+      root.querySelector('#gng-ok')!.addEventListener('click', done);
+      return;
+    }
+    const nextDuration = nextStimMs(stimMs, score.nogoAccuracy);
     const result: GoNoGoResult = {
       date: Date.now(),
       nogoAccuracy: score.nogoAccuracy,
@@ -124,6 +141,7 @@ function start(root: HTMLElement, n: number, done: () => void): void {
       falseAlarms: score.falseAlarms,
       omissions: score.omissions,
       stimMs,
+      nextStimMs: nextDuration,
     };
     commit(s => ({ ...s, gonogo: [...s.gonogo, result] }));
     renderReport(root, result, done);
@@ -138,6 +156,7 @@ function renderReport(root: HTMLElement, r: GoNoGoResult, done: () => void): voi
         <li>看到线索时停住的比例：<b>${Math.round(r.nogoAccuracy * 100)}%</b></li>
         <li>误按线索次数：<b>${r.falseAlarms}</b></li>
         <li>中性词平均反应：<b>${Math.round(r.goRtMs)} ms</b></li>
+        <li>本次刺激 ${r.stimMs} ms · 下次建议 ${r.nextStimMs ?? r.stimMs} ms</li>
       </ul>
       <p class="dim">练习曲线只反映状态，不是能力考试。真正的指标在真实生活里：
       下次冲动来临时，你能不能先停一下。</p>

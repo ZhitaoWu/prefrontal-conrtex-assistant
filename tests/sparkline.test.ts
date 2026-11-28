@@ -24,6 +24,8 @@ describe('renderSparkline', () => {
     expect(svg).toContain('url(#g1)');             // 面积填充引用
     expect(svg).toContain('Z');                    // 面积路径闭合
     expect(svg).toContain('role="img"');
+    expect(svg).toContain('width="100%"');
+    expect(svg).toContain('viewBox="0 0 300 48"');
   });
 
   it('空数据返回占位文本；单点也安全渲染', () => {

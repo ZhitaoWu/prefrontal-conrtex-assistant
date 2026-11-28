@@ -5,7 +5,7 @@ import { IFTHEN_TEMPLATES } from '../core/seed';
 import { lapseRestartRate } from '../core/stats';
 import { exportJson, importJson } from '../core/store';
 import { renderScience } from './science';
-import { showTab } from './app';
+import { showTab, openLadder } from './app';
 import { applyTheme } from '../main';
 import { escapeHtml } from './escape';
 import type { LapseTrigger } from '../core/types';
@@ -205,7 +205,7 @@ function renderCueList(root: HTMLElement): void {
   el.innerHTML = cues.length === 0
     ? '<p class="dim">还没有线索。至少 4 个才能开始冲动刹车。</p>'
     : cues.map(c =>
-      `<span class="cue-chip">${escapeHtml(c.name)} <button class="cue-del" data-id="${c.id}" title="删除">×</button></span>`,
+      `<span class="cue-chip">${escapeHtml(c.name)} <button class="cue-del" data-id="${escapeHtml(c.id)}" title="删除">×</button></span>`,
     ).join(' ');
 
   el.querySelectorAll<HTMLButtonElement>('.cue-del').forEach(btn => {
@@ -223,8 +223,8 @@ function renderPlanList(root: HTMLElement): void {
     ? '<p class="dim">还没有计划。启用一条，它会在今日页出现。</p>'
     : plans.map(p => `
       <div class="plan-row">
-        <label><input type="checkbox" data-id="${p.id}" ${p.active ? 'checked' : ''}/> ${escapeHtml(p.trigger)}，${escapeHtml(p.action)}</label>
-        <button class="secondary plan-del" data-id="${p.id}">删</button>
+        <label><input type="checkbox" data-id="${escapeHtml(p.id)}" ${p.active ? 'checked' : ''}/> ${escapeHtml(p.trigger)}，${escapeHtml(p.action)}</label>
+        <button class="secondary plan-del" data-id="${escapeHtml(p.id)}">删</button>
       </div>`).join('');
 
   el.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(cb => {
@@ -281,7 +281,7 @@ function renderLapseFeedback(root: HTMLElement, trigger: LapseTrigger): void {
     <p class="dim" style="margin:0 0 10px">失手不是失败——<b>24 小时内完成一次任意时长的训练，这一页就翻过去了。</b>现在就从 2 分钟开始？</p>
     <button id="lapse-restart">现在练 2 分钟</button>
     <button class="secondary" id="lapse-back">先不了</button>`;
-  body.querySelector('#lapse-restart')!.addEventListener('click', () => showTab('train'));
+  body.querySelector('#lapse-restart')!.addEventListener('click', () => openLadder(1, 'mine'));
   body.querySelector('#lapse-back')!.addEventListener('click', () => renderLapseBody(root));
 }
 
@@ -290,7 +290,7 @@ function renderAuditList(root: HTMLElement): void {
   const el = root.querySelector<HTMLElement>('#audit-list')!;
   el.innerHTML = items.map(i => `
     <div class="plan-row">
-      <label><input type="checkbox" data-id="${i.id}" ${i.done ? 'checked' : ''}/> <span class="dim">[${i.category}]</span> ${i.title}</label>
+      <label><input type="checkbox" data-id="${escapeHtml(i.id)}" ${i.done ? 'checked' : ''}/> <span class="dim">[${escapeHtml(i.category)}]</span> ${escapeHtml(i.title)}</label>
     </div>`).join('');
   el.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(cb => {
     cb.addEventListener('change', () => {

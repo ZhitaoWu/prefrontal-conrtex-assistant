@@ -7,6 +7,12 @@ const BASE = process.env.PWA_BASE_URL ?? 'http://localhost:4173/';
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
   const page = await browser.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem('focusladder:state', JSON.stringify({
+      schemaVersion: 2,
+      data: { profile: { onboarded: true, ladderLevel: 1, quietMode: 'rich' } },
+    }));
+  });
   await page.goto(BASE, { waitUntil: 'load' });
 
   // Service Worker 注册并接管页面（activate 中 clients.claim 后 controller 出现）
@@ -15,6 +21,7 @@ try {
     null,
     { timeout: 15_000 },
   );
+  await page.waitForFunction(() => navigator.serviceWorker.controller != null, null, { timeout: 15_000 });
   console.log('SW active: true');
 
   // manifest 可访问且字段完整
@@ -31,13 +38,43 @@ try {
     console.log(`${asset}: 200`);
   }
 
-  // 离线可用性：断网后重新加载，页面仍可渲染（SW 回退 index.html）
+  await page.getByRole('button', { name: '今日', exact: true }).waitFor();
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+  const firstAudit = page.locator('#audit-list input[type="checkbox"]').first();
+  await firstAudit.check();
+  const onlineWrite = await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('focusladder:state') ?? '{}');
+    return state.data.envAudit?.[0]?.done === true;
+  });
+  if (!onlineWrite) throw new Error('在线本地写入失败');
+
+  // 首装资源必须被 SW 预缓存，而不是只剩下 HTML 外壳
+  const cachedAppAssets = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const cacheNames = await caches.keys();
+    const keys = (await Promise.all(cacheNames.map(async name => (await caches.open(name)).keys()))).flat();
+    return keys.some(request => /\.js(?:\?|$)/.test(request.url))
+      && keys.some(request => /\.css(?:\?|$)/.test(request.url))
+      && registration?.active != null;
+  });
+  if (!cachedAppAssets) throw new Error('入口 JS/CSS 未进入离线缓存');
+
+  // 首次安装后断网重载：验证实际应用与交互，而不只看静态标题
   await page.context().setOffline(true);
   await page.reload({ waitUntil: 'load' });
-  const offlineTitle = await page.title();
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.locator('#audit-list input[type="checkbox"]').first().waitFor();
+  const offlineWrite = page.locator('#audit-list input[type="checkbox"]').first();
+  await offlineWrite.uncheck();
+  await offlineWrite.check();
+  await page.reload({ waitUntil: 'load' });
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.locator('#audit-list input[type="checkbox"]').first().waitFor();
+  if (!await page.locator('#audit-list input[type="checkbox"]').first().isChecked()) {
+    throw new Error('离线写入未能在刷新后读取');
+  }
   await page.context().setOffline(false);
-  if (!offlineTitle.includes('专注阶梯')) throw new Error(`离线加载失败: "${offlineTitle}"`);
-  console.log(`offline reload OK: "${offlineTitle}"`);
+  console.log('offline reload, rendered UI, and local write/read OK');
 
   console.log('PWA 验证全部通过 ✓');
 } finally {

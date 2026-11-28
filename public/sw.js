@@ -1,14 +1,30 @@
 // 专注阶梯 Service Worker：极简离线缓存（零依赖手写，无第三方库）
 // 策略：导航请求网络优先（失败回退缓存 index.html）；同源静态资源缓存优先。
 // 仅在生产构建下注册（见 src/main.ts）。
-const CACHE = 'focusladder-v2';
-const PRECACHE = ['./', './index.html', './manifest.webmanifest'];
+const CACHE = 'focusladder-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then(c => c.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const indexUrl = new URL('./index.html', self.registration.scope);
+      const scopeUrl = new URL('./', self.registration.scope);
+      const response = await fetch(indexUrl, { cache: 'reload' });
+      if (!response.ok) throw new Error(`index precache failed: ${response.status}`);
+      const html = await response.clone().text();
+      await cache.put(indexUrl, response.clone());
+      await cache.put(scopeUrl, response.clone());
+      const assets = [...html.matchAll(/(?:src|href)\s*=\s*["']([^"']+)["']/gi)]
+        .map(match => new URL(match[1], self.registration.scope))
+        .filter(url => url.origin === scopeUrl.origin && url.pathname.startsWith(scopeUrl.pathname))
+        .filter(url => /\.(?:js|css|webmanifest|png|ico)$/i.test(url.pathname));
+      await Promise.all([...new Map(assets.map(url => [url.href, url])).values()].map(async url => {
+        const asset = await fetch(url, { cache: 'reload' });
+        if (!asset.ok) throw new Error(`asset precache failed: ${url.pathname} (${asset.status})`);
+        await cache.put(url, asset);
+      }));
+      await self.skipWaiting();
+    })(),
   );
 });
 
@@ -28,7 +44,8 @@ self.addEventListener('fetch', (event) => {
 
   // 页面导航：网络优先，离线回退到缓存的 index.html
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match('./index.html')));
+    const fallback = new URL('./index.html', self.registration.scope);
+    event.respondWith(fetch(req).catch(() => caches.match(fallback)));
     return;
   }
 

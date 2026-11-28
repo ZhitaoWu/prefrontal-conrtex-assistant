@@ -105,6 +105,7 @@ body {
   padding: 18px;
   margin-bottom: 14px;
 }
+.card svg { display: block; width: 100%; max-width: 100%; height: auto; }
 
 /* ===== 按钮体系：胶囊形 ===== */
 button {

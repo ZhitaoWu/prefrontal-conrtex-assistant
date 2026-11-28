@@ -13,7 +13,7 @@ const NOGO_RATIO = 0.11;
 const STIM_MS = 1000;
 const ISI_MS = 150;
 
-export function renderSart(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResult) => void }): void {
+export function renderSart(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResult | null) => void }): void {
   root.innerHTML = `
     <div class="card">
       <h2 style="margin:0 0 8px">${opts.isBaseline ? '基线测量' : '今日状态测量'} · 90 秒</h2>
@@ -24,7 +24,7 @@ export function renderSart(root: HTMLElement, opts: { isBaseline?: boolean; done
   root.querySelector('#sart-start')!.addEventListener('click', () => run(root, opts));
 }
 
-function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResult) => void }): void {
+function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResult | null) => void }): void {
   ensureCtx();
   const trials = generateSartTrials(N_TRIALS, NOGO_DIGIT, NOGO_RATIO, Math.random);
   const responses: { trialIndex: number; rtMs: number | null }[] = [];
@@ -53,6 +53,8 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
   document.addEventListener('pointerdown', () => currentListener?.(), { signal: ac.signal });
 
   let i = 0;
+  let stimulusTimer: number | undefined;
+  let intervalTimer: number | undefined;
   function nextTrial(): void {
     if (cancelled) return;
     if (i >= trials.length) { finish(); return; }
@@ -67,32 +69,33 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
       answered = true;
       responses.push({ trialIndex: t.index, rtMs: Math.round(performance.now() - shownAt) });
     };
-    window.setTimeout(() => {
+    stimulusTimer = window.setTimeout(() => {
       if (!answered) responses.push({ trialIndex: t.index, rtMs: null });
       currentListener = null;
       digitEl.textContent = '';
       i++;
-      window.setTimeout(nextTrial, ISI_MS);
+      intervalTimer = window.setTimeout(nextTrial, ISI_MS);
     }, STIM_MS);
   }
   nextTrial();
 
   function finish(): void {
     currentListener = null;
+    if (stimulusTimer != null) window.clearTimeout(stimulusTimer);
+    if (intervalTimer != null) window.clearTimeout(intervalTimer);
     ac.abort();   // 移除本会话的全部监听
-    // 中途退出且完成不足一半：不计入任何记录——不污染趋势、不锁当日测量、不写无效基线
-    const enough = responses.length >= trials.length * 0.5;
-    if (!enough) {
+    // 只有完整完成所有试次才保存，避免半程分数混入每日趋势。
+    if (responses.length < trials.length) {
       root.innerHTML = `
         <div class="card">
           <h2 style="margin:0 0 8px">本次未完成</h2>
-          <p class="dim" style="margin:0 0 12px">没有做完的测量不会记录——半途的数据只会污染趋势。可以现在重测，也可以稍后再说。</p>
+          <p class="dim" style="margin:0 0 12px">测量需要完整做完才会记录。此次结果不会计入趋势，也不会占用今日测量机会。</p>
+          <p class="dim" style="margin:0 0 12px">可以现在重新测量，也可以稍后再说。</p>
           <button id="sart-retry">重新测量</button>
           <button class="secondary" id="sart-skip">稍后再说</button>
         </div>`;
       root.querySelector('#sart-retry')!.addEventListener('click', () => run(root, opts));
-      root.querySelector('#sart-skip')!.addEventListener('click', () =>
-        opts.done({ date: 0, commissionErrors: 0, omissions: 0, goRtMs: 0, rtVariabilityMs: 0, score: 0 }));
+      root.querySelector('#sart-skip')!.addEventListener('click', () => opts.done(null));
       return;
     }
     const sc = scoreSart(responses, trials.slice(0, responses.length), NOGO_DIGIT);
@@ -127,5 +130,7 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
 /** 今日是否已测量（用于今日页入口状态） */
 export function sartDoneToday(): boolean {
   const today = dayKey(Date.now());
-  return getState().sart.some(r => dayKey(r.date) === today);
+  const baseline = getState().profile.baseline?.sart;
+  return (baseline != null && dayKey(baseline.date) === today)
+    || getState().sart.some(r => dayKey(r.date) === today);
 }

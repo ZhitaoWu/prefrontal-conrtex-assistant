@@ -10,7 +10,11 @@ import { breathCue, softChime, ensureCtx } from '../audio';
 import { escapeHtml } from './escape';
 import { deriveFeedbackStage, effectiveStage, earliestActivityTs, shouldPlayChime } from '../core/reward';
 
-export function renderLadder(root: HTMLElement, done: () => void): void {
+export function renderLadder(root: HTMLElement, done: () => void, selectedLevel?: number): void {
+  if (selectedLevel != null && selectedLevel >= 1 && selectedLevel <= LADDER_LEVELS.length) {
+    renderModeSelect(root, selectedLevel, done);
+    return;
+  }
   renderLevelSelect(root, done);
 }
 

@@ -41,14 +41,17 @@ function startBlank(root: HTMLElement, sec: number, before: number, done: () => 
     <div class="train-fullscreen">
       <div class="train-timer" id="blank-timer">${sec}</div>
       <p class="dim">什么都不做。就这么多。</p>
+      <button class="secondary" id="blank-quit">结束本次</button>
     </div>`;
   let n = sec;
+  let finished = false;
   const timer = window.setInterval(() => {
     n--;
     const el = root.querySelector<HTMLElement>('#blank-timer');
     if (el != null) el.textContent = String(Math.max(n, 0));
     if (n <= 0) {
       window.clearInterval(timer);
+      finished = true;
       stopAmbientNoise();
       root.innerHTML = `
         <div class="card closing">
@@ -69,4 +72,17 @@ function startBlank(root: HTMLElement, sec: number, before: number, done: () => 
       root.querySelector('#b-done')!.addEventListener('click', done);
     }
   }, 1000);
+  root.querySelector('#blank-quit')!.addEventListener('click', () => {
+    if (finished) return;
+    finished = true;
+    window.clearInterval(timer);
+    stopAmbientNoise();
+    root.innerHTML = `
+      <div class="card">
+        <h2 style="margin:0 0 8px">本次已结束</h2>
+        <p class="dim" style="margin:0 0 12px">这次练习未完成，也没有记录评分。</p>
+        <button id="blank-done">返回</button>
+      </div>`;
+    root.querySelector('#blank-done')!.addEventListener('click', done);
+  });
 }

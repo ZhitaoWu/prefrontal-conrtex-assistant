@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "description": "专注阶梯——前额叶渐进训练系统（专注力/学习力/情绪调节）",
   "scripts": {
     "dev": "vite --host",

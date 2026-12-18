@@ -63,7 +63,7 @@ export function createBreathGuide(
       onPhase(phases[phaseIdx]!.phase, phases[phaseIdx]!.sec);
     }
     onTick?.(Math.floor((now - baseT0) / 1000));
-    timer = setTimeout(loop, 200);
+    if (!stopped) timer = setTimeout(loop, 200);
   }
 
   return {

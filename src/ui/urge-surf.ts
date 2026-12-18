@@ -9,7 +9,7 @@ import { breathCue, ensureCtx } from '../audio';
 export function mountUrgeSurfButton(root: HTMLElement): void {
   const btn = document.createElement('button');
   btn.id = 'urge-fab';
-  btn.textContent = '我现在就想刷';
+  btn.textContent = '想刷手机？停一下';
   btn.addEventListener('click', () => openUrgeSurf());
   root.appendChild(btn);
 }
@@ -89,7 +89,6 @@ function startSurf(overlay: HTMLElement, before: number, close: () => void): voi
       circle.style.transform = phase === 'in' ? 'scale(1.5)' : phase === 'hold' ? 'scale(1.5)' : 'scale(0.9)';
       if (phaseLabel != null) {
         phaseLabel.textContent = BREATH_PHASE_LABELS[phase];
-        phaseLabel.style.animationDuration = `${phaseSec}s`;
         phaseLabel.classList.remove('phase-fade');
         void phaseLabel.offsetWidth;
         phaseLabel.classList.add('phase-fade');

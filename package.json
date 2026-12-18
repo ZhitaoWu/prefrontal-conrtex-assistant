@@ -1,6 +1,6 @@
 {
   "name": "focusladder",
-  "version": "0.1.0",
+  "version": "0.2.3",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
+    "build:android": "node scripts/build-android.mjs",
+    "release:android": "node scripts/release-android.mjs",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

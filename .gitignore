@@ -5,6 +5,11 @@ playwright-report/
 .blob-cache/
 *.local
 .claude/
+/.android-local/
+/release/android/
+*.keystore
+*.jks
+*.p12
 
 # 一次性联调/审查产物（截图、录屏、审计结果；报告文档入库，证据不入库）
 *.webm

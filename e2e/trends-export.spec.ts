@@ -33,7 +33,7 @@ test('趋势、失手记录与数据导出', async ({ page }) => {
   }, now);
   await page.reload();
 
-  // 今日页：if-then 一句 + 完成率
+  await page.getByText(/今日计划/).click();
   await expect(page.getByText('当我拿起手机想刷视频时，我就先做三次深呼吸，再决定要不要刷。')).toBeVisible();
 
   // 趋势页：指标与 sparkline

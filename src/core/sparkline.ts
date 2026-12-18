@@ -13,6 +13,9 @@ export interface SparklineOptions {
   label?: string;
   /** 渐变 id：同页多图必须各不相同 */
   gradId?: string;
+  /** 固定数值参照；指定范围时用直线连接，避免平滑曲线超出真实值。 */
+  min?: number;
+  max?: number;
 }
 
 /**
@@ -54,8 +57,8 @@ export function renderSparkline(values: (number | null)[], opts: SparklineOption
   if (!hasData) return `<span class="dim">还没有数据</span>`;
 
   const numeric = values.filter((v): v is number => v != null);
-  const max = Math.max(...numeric, 1);
-  const min = Math.min(...numeric, 0);
+  const max = opts.max ?? Math.max(...numeric, 1);
+  const min = opts.min ?? Math.min(...numeric, 0);
   const span = max - min || 1;
   const n = values.length;
   const stepX = n > 1 ? (width - 8) / (n - 1) : 0;
@@ -82,7 +85,9 @@ export function renderSparkline(values: (number | null)[], opts: SparklineOption
   const parts = segs
     .filter(seg => seg.length > 0)
     .map(seg => {
-      const line = smoothPath(seg);
+      const line = opts.min != null || opts.max != null
+        ? seg.map((point, i) => `${i === 0 ? 'M' : 'L'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ')
+        : smoothPath(seg);
       const first = seg[0]!;
       const last = seg[seg.length - 1]!;
       if (seg.length === 1) {

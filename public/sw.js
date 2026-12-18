@@ -1,7 +1,7 @@
 // 专注阶梯 Service Worker：极简离线缓存（零依赖手写，无第三方库）
 // 策略：导航请求网络优先（失败回退缓存 index.html）；同源静态资源缓存优先。
 // 仅在生产构建下注册（见 src/main.ts）。
-const CACHE = 'focusladder-v3';
+const CACHE = 'focusladder-v8';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -18,6 +18,7 @@ self.addEventListener('install', (event) => {
         .map(match => new URL(match[1], self.registration.scope))
         .filter(url => url.origin === scopeUrl.origin && url.pathname.startsWith(scopeUrl.pathname))
         .filter(url => /\.(?:js|css|webmanifest|png|ico)$/i.test(url.pathname));
+      assets.push(new URL('./icon-512.png', self.registration.scope));
       await Promise.all([...new Map(assets.map(url => [url.href, url])).values()].map(async url => {
         const asset = await fetch(url, { cache: 'reload' });
         if (!asset.ok) throw new Error(`asset precache failed: ${url.pathname} (${asset.status})`);
@@ -31,7 +32,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('focusladder-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -41,22 +42,24 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (!url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
 
   // 页面导航：网络优先，离线回退到缓存的 index.html
   if (req.mode === 'navigate') {
     const fallback = new URL('./index.html', self.registration.scope);
-    event.respondWith(fetch(req).catch(() => caches.match(fallback)));
+    event.respondWith(fetch(req).catch(async () => (await caches.open(CACHE)).match(fallback, { ignoreVary: true })));
     return;
   }
 
   // 静态资源（hash 文件名）：缓存优先
+  if (!/\.(?:js|css|webmanifest|png|ico)$/i.test(url.pathname)) return;
   event.respondWith(
-    caches.match(req).then(hit => {
+    caches.open(CACHE).then(async cache => {
+      const hit = await cache.match(req, { ignoreVary: true });
       if (hit != null) return hit;
       return fetch(req).then(res => {
         if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy));
+          event.waitUntil(cache.put(req, res.clone()));
         }
         return res;
       });

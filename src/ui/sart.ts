@@ -20,7 +20,9 @@ export function renderSart(root: HTMLElement, opts: { isBaseline?: boolean; done
       <p class="dim" style="margin:0 0 8px">数字一个一个出现：<b>不是 3 → 按空格（或点击）；是 3 → 不按。</b></p>
       <p class="dim" style="margin:0 0 12px">这是状态测量，不是能力考试。分数波动是正常的，我们只看趋势。</p>
       <button id="sart-start">开始</button>
+      <button class="secondary" id="sart-back">稍后再说</button>
     </div>`;
+  root.querySelector('#sart-back')!.addEventListener('click', () => opts.done(null));
   root.querySelector('#sart-start')!.addEventListener('click', () => run(root, opts));
 }
 

@@ -2,6 +2,19 @@ import { test, expect, type Page } from '@playwright/test';
 
 type SeedData = Record<string, unknown> & { profile?: Record<string, unknown> };
 
+async function answerGoWords(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const stimulus = document.querySelector('#gng-stim')!;
+    const respond = () => {
+      if (stimulus.textContent && !stimulus.classList.contains('cue')) {
+        window.setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })), 200);
+      }
+    };
+    new MutationObserver(respond).observe(stimulus, { childList: true });
+    respond();
+  });
+}
+
 async function seed(page: Page, data: SeedData = {}): Promise<void> {
   await page.goto('/');
   await page.evaluate((payload) => {
@@ -16,7 +29,7 @@ async function seed(page: Page, data: SeedData = {}): Promise<void> {
 
 test('环境清单导入文本按纯文本显示，原始备份可下载且关闭提示不删除', async ({ page }) => {
   const raw = '{"kept":"original"}';
-  await seed(page, { envAudit: [{ id: 'audit-1', title: '<strong id="injected">标题</strong>', category: '"类别"', done: false }] });
+  await seed(page);
   await page.evaluate(value => localStorage.setItem('focusladder:backup', value), raw);
 
   await page.reload();
@@ -28,41 +41,55 @@ test('环境清单导入文本按纯文本显示，原始备份可下载且关�
   expect(await page.evaluate(() => localStorage.getItem('focusladder:backup'))).toBe(raw);
 
   await page.getByRole('button', { name: '我的', exact: true }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#import-file').setInputFiles({
+    name: 'text-import.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ app: 'focusladder', version: 2, data: {
+      profile: { onboarded: true },
+      envAudit: [{ id: 'audit-1', title: '<strong id="injected">标题</strong>', category: '"类别"', done: false }],
+    } })),
+  });
   await expect(page.locator('#audit-list')).toContainText('<strong id="injected">标题</strong>');
   await expect(page.locator('#injected')).toHaveCount(0);
 });
 
-test('首页展示所有激活计划，常用入口直接进入对应流程', async ({ page }) => {
+test('首页按需展开所有激活计划，常用入口直接进入对应流程', async ({ page }) => {
   await seed(page, { ifThenPlans: [
     { id: 'p1', trigger: '当我焦躁', action: '先呼吸', active: true, createdAt: 1 },
     { id: 'p2', trigger: '当我睡前', action: '放下手机', active: true, createdAt: 2 },
   ] });
 
+  await page.getByText(/今日计划/).click();
   await expect(page.getByText('当我焦躁，先呼吸。')).toBeVisible();
   await expect(page.getByText('当我睡前，放下手机。')).toBeVisible();
-  await page.locator('#t-train').click();
-  await expect(page.getByRole('button', { name: '引导模式 · 呼吸锚定' })).toBeVisible();
+  await page.locator('#change-time').click();
+  await expect(page.locator('#durations')).toContainText('再完成 5 次');
+  await expect(page.locator('#durations button')).toHaveCount(0);
   await page.getByRole('button', { name: '今日', exact: true }).click();
+  await page.locator('[data-tab=train]').click();
   await page.locator('#t-sart').click();
   await expect(page.getByRole('heading', { name: '今日状态测量 · 90 秒' })).toBeVisible();
 });
 
 test('中断的 SART 不保存、不锁定当天，跳过也不制造占位基线', async ({ page }) => {
   await seed(page);
+  await page.clock.install();
+  await page.locator('[data-tab=train]').click();
   await page.locator('#t-sart').click();
   await page.locator('#sart-start').click();
+  await page.clock.runFor(46_000);
   await page.locator('#sart-quit').click();
   await expect(page.getByText('本次未完成')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('focusladder:state')!).data.sart ?? [])).toEqual([]);
   await page.getByRole('button', { name: '稍后再说' }).click();
-  await expect(page.locator('#t-sart')).toHaveText('开始测量');
+  await expect(page.locator('#t-sart')).toContainText('注意力测量');
 });
 
 test('Go/No-Go 全程不响应不保存虚假成功，也不更新自适应参数', async ({ page }) => {
   await seed(page, { cues: ['短视频', '游戏', '社交', '新闻'].map((name, index) => ({ id: `cue-${index}`, name })) });
   await page.clock.install();
-  await page.getByRole('button', { name: '训练', exact: true }).click();
-  await page.getByRole('button', { name: '开始冲动刹车' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /冲动刹车/ }).click();
   await page.getByRole('button', { name: /60 试次/ }).click();
   await page.clock.runFor(160_000);
   await expect(page.getByText('本次未形成有效测量')).toBeVisible();
@@ -70,19 +97,20 @@ test('Go/No-Go 全程不响应不保存虚假成功，也不更新自适应参�
   expect(results).toEqual([]);
 });
 
-test('完成引导基线当天首页显示已测，避免重复测量', async ({ page }) => {
+test('完成基线当天工具页显示已测，避免重复测量', async ({ page }) => {
   await seed(page, { profile: { baseline: {
     sart: { date: Date.now(), commissionErrors: 1, omissions: 2, goRtMs: 400, rtVariabilityMs: 40, score: 87 },
     selfRatings: { focus: 3, emotion: 3, learning: 3 }, at: Date.now(),
   } } });
+  await page.locator('[data-tab=train]').click();
   await expect(page.locator('#t-sart')).toBeDisabled();
-  await expect(page.locator('#t-sart')).toHaveText('今日已测量');
+  await expect(page.locator('#t-sart')).toContainText('今日已测量');
 });
 
 test('睡前记录昨晚熄灯后保留未保存的明日计划草稿', async ({ page }) => {
   await seed(page);
-  await page.getByRole('button', { name: '训练', exact: true }).click();
-  await page.getByRole('button', { name: '进入睡前模式' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /睡前模式/ }).click();
   await page.locator('#bt-onething').fill('保留这份临时草稿');
   await page.locator('#bt-lights').selectOption('23:30');
   await expect(page.locator('#bt-advice-time')).toHaveText('23:20');
@@ -106,16 +134,16 @@ test('冲动弹层管理键盘焦点并返回触发按钮', async ({ page }) => 
 
 test('留白练习进行中可中断并返回，不进入完成评分', async ({ page }) => {
   await seed(page);
-  await page.getByRole('button', { name: '情绪', exact: true }).click();
-  await page.getByRole('button', { name: '进入留白' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /留白练习/ }).click();
   await page.getByRole('button', { name: '60 秒' }).click();
   await expect(page.locator('#blank-quit')).toBeVisible();
   await page.locator('#blank-quit').click();
   await expect(page.getByRole('heading', { name: '本次已结束' })).toBeVisible();
   await expect(page.getByText('这次练习未完成，也没有记录评分。')).toBeVisible();
   await page.getByRole('button', { name: '返回' }).click();
-  await page.getByRole('button', { name: '情绪', exact: true }).click();
-  await expect(page.getByRole('button', { name: '进入留白' })).toBeVisible();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await expect(page.getByRole('button', { name: /留白练习/ })).toBeVisible();
 });
 
 test('小屏趋势图适应卡片宽度，冲动升高时反馈如实呈现', async ({ page }) => {
@@ -132,4 +160,72 @@ test('小屏趋势图适应卡片宽度，冲动升高时反馈如实呈现', as
   }));
   expect(widths.document).toBeLessThanOrEqual(widths.viewport);
   expect(widths.svg).toBeLessThanOrEqual(widths.card);
+  await page.screenshot({ path: test.info().outputPath('trends-320.png'), fullPage: true });
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(widths.viewport);
+  await expect(page.locator('#cue-add')).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('mine-320.png'), fullPage: true });
+});
+
+test('非法导入不覆盖当前记录，刷新后仍可使用', async ({ page }) => {
+  await seed(page, { profile: { ladderLevel: 4 } });
+  await page.getByRole('button', { name: '我的', exact: true }).click();
+  const before = await page.evaluate(() => localStorage.getItem('focusladder:state'));
+  for (const data of [
+    { profile: {}, ladderSessions: 'bad' },
+    { profile: { ladderLevel: 1.5 } },
+    { profile: { ladderLevel: null } },
+  ]) {
+    await page.locator('#import-file').setInputFiles({
+      name: 'invalid.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ app: 'focusladder', version: 2, data })),
+    });
+    await expect(page.locator('#import-result')).toContainText('导入失败');
+    expect(await page.evaluate(() => localStorage.getItem('focusladder:state'))).toBe(before);
+  }
+  await page.reload();
+  await expect(page.locator('#t-train')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('focusladder:state')!).data.profile.ladderLevel)).toBe(4);
+});
+
+test('旧版占位基线不显示为真实零分', async ({ page }) => {
+  await seed(page, { profile: { baseline: {
+    sart: { date: 0, commissionErrors: 0, omissions: 0, goRtMs: 0, rtVariabilityMs: 0, score: 0 },
+    selfRatings: { focus: 3, emotion: 3, learning: 3 }, at: 0,
+  } }, sart: [{ date: Date.now(), commissionErrors: 1, omissions: 2, goRtMs: 400, rtVariabilityMs: 40, score: 87 }] });
+  await page.getByRole('button', { name: '趋势', exact: true }).click();
+  await expect(page.getByText('状态分趋势')).toBeVisible();
+  await expect(page.getByText('（基线 0）')).toHaveCount(0);
+});
+
+test('冲动刹车超过八成后退出仍不计为完整练习', async ({ page }) => {
+  await seed(page);
+  await page.clock.install();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /冲动刹车/ }).click();
+  await page.getByRole('button', { name: /60 试次/ }).click();
+  await answerGoWords(page);
+  await page.clock.runFor(94_000);
+  await expect(page.locator('#gng-progress')).toHaveText('50 / 60');
+  await page.locator('#gng-quit').click();
+  await expect(page.getByText('本次未完成')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('focusladder:state')!).data.gonogo ?? [])).toEqual([]);
+});
+
+test('有效冲动刹车保存本次时长和下一次建议，刷新后仍可读取', async ({ page }) => {
+  await seed(page);
+  await page.clock.install();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /冲动刹车/ }).click();
+  await page.getByRole('button', { name: /60 试次/ }).click();
+  await answerGoWords(page);
+  await page.clock.runFor(115_000);
+  await expect(page.getByText('本次刺激 1000 ms · 下次建议 900 ms')).toBeVisible();
+  const results = await page.evaluate(() => JSON.parse(localStorage.getItem('focusladder:state')!).data.gonogo);
+  expect(results).toHaveLength(1);
+  expect(results[0]).toMatchObject({ nogoAccuracy: 1, omissions: 0, stimMs: 1000, nextStimMs: 900 });
+  await page.reload();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('focusladder:state')!).data.gonogo)).toEqual(results);
 });

@@ -15,28 +15,38 @@ export function rolling7Completion(sessions: LadderSession[], now: Date): number
   return doneDays.size / 7;
 }
 
-/** 失手后 24 小时内**新开始**训练会话的比例（锚定 startedAt：失手时仍在进行的会话不算重启）；无失手记录返回 null */
-export function lapseRestartRate(lapses: Lapse[], sessions: LadderSession[], _now: Date): number | null {
-  if (lapses.length === 0) return null;
-  let restarted = 0;
-  for (const lapse of lapses) {
-    const restarted_ = sessions.some(
-      s => s.startedAt >= lapse.ts && s.startedAt <= lapse.ts + 24 * 3_600_000,
-    );
-    if (restarted_) restarted++;
-  }
-  return restarted / lapses.length;
+export interface LapseRestartSummary {
+  observed: number;               // 已完整观察 24 小时的失手记录
+  restarted: number;              // 上述记录中，24 小时内重新开始过训练的次数
+  pending: number;                // 尚未满 24 小时；不进入比例分母
+  rate: number | null;
 }
 
-/**
- * 地基系数：睡眠主导（诚实展示"收益打折"）。
- * 睡眠 <6h → 0.5；6-7h → 0.8；≥7h → 1.0。
- * 依据：睡眠剥夺直接损害注意与情绪调节（重评策略失效，总结论 C5）。
- */
-export function foundationFactor(f: Foundation): number {
-  if (f.sleepBucket === 0) return 0.5;
-  if (f.sleepBucket === 1) return 0.8;
-  return 1;
+/** 重启指重新开始一次（含提前结束），不是完成一次；仅统计观察满 24h 的记录，忽略未来时间。 */
+export function lapseRestartSummary(lapses: Lapse[], sessions: LadderSession[], now: Date): LapseRestartSummary {
+  const nowMs = now.getTime();
+  let observed = 0;
+  let restarted = 0;
+  let pending = 0;
+  for (const lapse of lapses) {
+    if (lapse.ts > nowMs) continue;
+    const deadline = lapse.ts + 24 * 3_600_000;
+    if (deadline > nowMs) { pending++; continue; }
+    observed++;
+    if (sessions.some(s => s.startedAt >= lapse.ts && s.startedAt <= deadline && s.startedAt <= nowMs)) restarted++;
+  }
+  return { observed, restarted, pending, rate: observed === 0 ? null : restarted / observed };
+}
+
+export function lapseRestartRate(lapses: Lapse[], sessions: LadderSession[], now: Date): number | null {
+  return lapseRestartSummary(lapses, sessions, now).rate;
+}
+
+/** 基于自报睡眠的定性建议，不估算个人训练收益。 */
+export function foundationAdvice(f: Foundation): string {
+  if (f.sleepBucket === 0) return '昨晚睡眠较少，今天可以缩短训练，优先休息。';
+  if (f.sleepBucket === 1) return '今天按精力安排训练，感到疲倦时可以降低一档。';
+  return '按今天的实际感受安排训练，不必勉强加量。';
 }
 
 /** 按本地日历日分桶计数，索引 0 = 窗口最早一天；窗口外事件不计 */

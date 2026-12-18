@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rolling7Completion, lapseRestartRate, foundationFactor, dailyCounts, urgeSurfSummary } from '../src/core/stats';
+import { rolling7Completion, lapseRestartRate, lapseRestartSummary, foundationAdvice, dailyCounts, urgeSurfSummary } from '../src/core/stats';
 import type { LadderSession, Lapse, Foundation, UrgeSurf } from '../src/core/types';
 
 const DAY = 86_400_000;
@@ -61,15 +61,44 @@ describe('lapseRestartRate（失手后 24h 内重启训练比例）', () => {
   it('无失手返回 null', () => {
     expect(lapseRestartRate([], [sess(0)], new Date(NOW))).toBeNull();
   });
+
+  it('未满 24 小时独立待观察，即使已重启也不提前进入分母', () => {
+    const lapses: Lapse[] = [
+      { ts: NOW - 2 * DAY, trigger: 'boredom' },
+      { ts: NOW - 3600_000, trigger: 'stress' },
+    ];
+    expect(lapseRestartSummary(lapses, [sess(1.9), sess(0)], new Date(NOW))).toEqual({
+      observed: 1, restarted: 1, pending: 1, rate: 1,
+    });
+    expect(lapseRestartSummary(lapses.slice(1), [sess(0)], new Date(NOW))).toEqual({
+      observed: 0, restarted: 0, pending: 1, rate: null,
+    });
+  });
+
+  it('恰好满 24 小时进入观察队列，截止时刻重新开始和提前结束均算重启', () => {
+    const lapse: Lapse = { ts: NOW - DAY, trigger: 'habit' };
+    const atDeadline = { ...sess(0, 'abandoned'), actualSec: 0, endedAt: NOW };
+    expect(lapseRestartSummary([lapse], [atDeadline], new Date(NOW))).toEqual({
+      observed: 1, restarted: 1, pending: 0, rate: 1,
+    });
+    expect(lapseRestartRate([lapse], [{ ...atDeadline, startedAt: NOW + 1 }], new Date(NOW))).toBe(0);
+  });
+
+  it('忽略未来失手；未过观察期限时不显示 0% 失败', () => {
+    expect(lapseRestartSummary([
+      { ts: NOW + DAY, trigger: 'other' },
+      { ts: NOW - DAY + 1, trigger: 'stress' },
+    ], [], new Date(NOW))).toEqual({ observed: 0, restarted: 0, pending: 1, rate: null });
+  });
 });
 
-describe('foundationFactor（地基系数，诚实展示收益打折）', () => {
-  it('睡眠 <6h → 0.5；6-7h → 0.8；7-8h 与 >8h → 1', () => {
+describe('foundationAdvice（睡眠自报只用于定性建议）', () => {
+  it('睡眠较少时建议休息，其余按精力安排，不估算收益', () => {
     const f = (s: 0 | 1 | 2 | 3): Foundation => ({ date: '2026-11-04', sleepBucket: s, exerciseBucket: 2 });
-    expect(foundationFactor(f(0))).toBe(0.5);
-    expect(foundationFactor(f(1))).toBe(0.8);
-    expect(foundationFactor(f(2))).toBe(1);
-    expect(foundationFactor(f(3))).toBe(1);
+    expect(foundationAdvice(f(0))).toContain('优先休息');
+    expect(foundationAdvice(f(1))).toContain('降低一档');
+    expect(foundationAdvice(f(2))).toContain('不必勉强加量');
+    expect(foundationAdvice(f(3))).toBe(foundationAdvice(f(2)));
   });
 });
 

@@ -29,7 +29,7 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
 
     <div class="card">
       <b>记录昨晚</b>
-      <p class="dim" style="margin:6px 0 8px">昨晚实际几点熄灯？记录它，建议才会跟着你走。</p>
+      <p class="dim" style="margin:6px 0 8px">选好熄灯时间，今晚的建议会随之调整。</p>
       <div style="display:flex; gap:8px; align-items:center">
         <select id="bt-lights">
           <option value="">昨晚熄灯时间…</option>
@@ -41,14 +41,14 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
 
     <div class="card">
       <b>明日一事</b>
-      <p class="dim" style="margin:6px 0 8px">把明天最重要的一件事写在这里，然后把它从脑子里放出去——睡前反刍是入睡的头号敌人。</p>
+      <p class="dim" style="margin:6px 0 8px">明天打开首页，就能接着做这件事。</p>
       <input id="bt-onething" placeholder="明天，我最重要的一件事是……" style="width:100%" value="${escapeHtml(tonight?.oneThing ?? '')}"/>
       <button class="secondary" id="bt-save" style="margin-top:8px">写好了，放下</button>
     </div>
 
     <div class="card">
       <b>4-7-8 助眠呼吸</b>
-      <p class="dim" style="margin:6px 0 8px">吸 4 秒、屏 7 秒、缓呼 8 秒。几轮之后身体通常会放松下来，困意更容易到来。</p>
+      <p class="dim" style="margin:6px 0 8px">吸气 4 秒、屏息 7 秒、呼气 8 秒。</p>
       <div>
         ${[3, 5, 10].map(m => `<button class="mode-btn bt-breath" data-m="${m}">${m} 分钟</button>`).join('')}
       </div>
@@ -148,7 +148,6 @@ function startBreath(root: HTMLElement, minutes: number, done: () => void): void
       circle.style.transition = `transform ${phaseSec}s ease-in-out`;
       circle.style.transform = phase === 'in' ? 'scale(1.5)' : phase === 'hold' ? 'scale(1.5)' : 'scale(0.9)';
       phaseLabel.textContent = BREATH_PHASE_LABELS[phase];
-      phaseLabel.style.animationDuration = `${phaseSec}s`;
       phaseLabel.classList.remove('phase-fade');
       void phaseLabel.offsetWidth;
       phaseLabel.classList.add('phase-fade');

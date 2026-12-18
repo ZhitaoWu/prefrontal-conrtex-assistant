@@ -159,6 +159,23 @@ describe('createStore', () => {
 });
 
 describe('exportJson / importJson 往返', () => {
+  it.each([
+    { profile: { ladderLevel: 1.5 } },
+    { profile: { ladderLevel: null } },
+    { profile: { onboarded: null } },
+    { profile: { quietMode: ['rich'] } },
+    { profile: {}, cues: [{ id: 'same', name: '一' }, { id: 'same', name: '二' }] },
+    { profile: {}, contract: { text: '约定', intensity: ['daily'], createdAt: 1 } },
+  ])('拒绝会破坏界面或操作语义的字段：%j', data => {
+    const payload = JSON.stringify({ app: 'focusladder', version: 2, data });
+    expect(importJson(payload)).toBeNull();
+    const storage = new MemoryStorage();
+    const raw = JSON.stringify({ schemaVersion: 2, data });
+    storage.setItem('focusladder:state', raw);
+    expect(loadState(storage)).toEqual(defaultState());
+    expect(storage.getItem('focusladder:backup')).toBe(raw);
+  });
+
   it('导出→导入 往返等值', () => {
     const s = defaultState();
     s.profile.ladderLevel = 4;

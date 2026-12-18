@@ -28,7 +28,7 @@ export const SCIENCE_SECTIONS: { title: string; body: string; strength: string }
   },
   {
     title: '为什么强调睡眠与运动',
-    body: '睡眠剥夺实验显示注意与情绪调节全面受损（重评策略直接失效），所以地基系数会诚实打折。' +
+    body: '睡眠不足可能影响注意与情绪调节。应用根据自报睡眠提供休息与训练负荷建议，不估算个人训练收益。' +
       '有氧运动（每次 30-50 分钟、每周 3-5 次）通过 BDNF 支持执行功能，是恢复的外部加速器。',
     strength: '证据强度：强',
   },
@@ -40,7 +40,7 @@ export const SCIENCE_SECTIONS: { title: string; body: string; strength: string }
   {
     title: '诚实的边界',
     body: '脑力小游戏对真实能力的"远迁移"基本不存在（Simons 等 2016 系统综述；Lumosity 因夸大宣传被美国 FTC 处罚）——所以本产品的游戏化刻意克制，' +
-      '且把真实世界指标（专注块时长、情绪粒度、失手频率）作为主证。"7 天排毒重置"式的说法没有科学依据：恢复的量级是数周到数月，不是 7 天。',
+      '专注块、情绪词数、失手记录反映练习过程，不能据此证明学习或工作能力改善。本应用尚未验证长期效果。"7 天排毒重置"式的说法没有科学依据。',
     strength: '证据强度：强（反面证据同样重要）',
   },
 ];
@@ -59,7 +59,7 @@ export function renderScience(root: HTMLElement, done: () => void): void {
       </div>
       <div class="card">
         <b>免责声明</b>
-        <p class="dim" style="margin:6px 0 0">本产品是技能训练工具，不诊断、不治疗任何疾病，不用于替代专业医疗或心理帮助。如果你感到持续的强烈困扰，请寻求专业人士帮助。你的全部数据仅保存在本机浏览器中。</p>
+        <p class="dim" style="margin:6px 0 0">本产品是技能训练工具，不诊断、不治疗任何疾病，不用于替代专业医疗或心理帮助。如果你感到持续的强烈困扰，请寻求专业人士帮助。记录保存在本机，不会自动上传。</p>
       </div>
       <button id="science-back">返回</button>
     </div>`;

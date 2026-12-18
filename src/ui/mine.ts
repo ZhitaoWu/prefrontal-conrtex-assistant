@@ -2,8 +2,9 @@
 // 渲染纪律：表单绑定一次于 renderMine；列表操作只局部刷新对应容器（不整页重渲，不丢焦点/草稿）
 import { getState, commit, uid } from './store-binding';
 import { IFTHEN_TEMPLATES } from '../core/seed';
-import { lapseRestartRate } from '../core/stats';
+import { lapseRestartSummary } from '../core/stats';
 import { exportJson, importJson } from '../core/store';
+import { downloadBackup } from './backup';
 import { renderScience } from './science';
 import { showTab, openLadder } from './app';
 import { applyTheme } from '../main';
@@ -24,7 +25,7 @@ export function renderMine(root: HTMLElement): void {
 
   root.innerHTML = `
     <div class="card">
-      <b>线索库</b> · 冲动刹车要"停住"的东西（保留 4-10 个）
+      <b>冲动刹车线索</b> · 保留 4–10 个
       <div id="cue-list" style="margin:8px 0"></div>
       <div style="display:flex; gap:6px">
         <input id="cue-input" placeholder="添加你最常刷的 App/游戏" style="flex:1"/>
@@ -33,7 +34,7 @@ export function renderMine(root: HTMLElement): void {
     </div>
 
     <div class="card">
-      <b>if-then 计划</b> · "当…我就…"（d≈0.65 的执行意图）
+      <b>行动计划</b> · 当……我就……
       <div id="plan-list" style="margin:8px 0"></div>
       <details>
         <summary class="dim">从模板创建</summary>
@@ -49,13 +50,13 @@ export function renderMine(root: HTMLElement): void {
       </details>
     </div>
 
-    <div class="card">
-      <b>环境审计</b> · 刺激控制清单（完成 ${s.envAudit.filter(i => i.done).length}/15）
+    <details class="card">
+      <summary>环境清单 · <span id="audit-count"></span></summary>
       <div id="audit-list" style="margin-top:8px"></div>
-    </div>
+    </details>
 
     <div class="card">
-      <b>行为契约</b> · 写给自己的一句话
+      <b>写给自己的一句话</b>
       <textarea id="contract-text" rows="2" style="width:100%">${escapeHtml(s.contract?.text ?? '')}</textarea>
       <select id="contract-intensity" style="margin-top:6px">
         <option value="record">仅记录</option>
@@ -65,13 +66,15 @@ export function renderMine(root: HTMLElement): void {
     </div>
 
     <div class="card" id="lapse-card">
-      <b>失手记录</b> · 失手不是失败，是数据
+      <b>失手记录</b>
       <div id="lapse-body" style="margin:8px 0"></div>
     </div>
 
     <div class="card">
       <b>数据</b> · 100% 本机存储
-      <p class="dim" style="margin:6px 0">你的所有记录只存在这台设备的浏览器里。</p>
+      <p class="dim" style="margin:6px 0">${import.meta.env.MODE === 'android'
+        ? '记录只保存在本机应用内。卸载或清除应用数据会删除记录，想保留请先导出到本机文件夹。'
+        : '你的所有记录只存在这台设备的浏览器里。'}</p>
       <button id="export-btn">导出 JSON 备份</button>
       <button class="secondary" id="import-btn" style="margin-left:8px">导入备份</button>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none"/>
@@ -88,7 +91,7 @@ export function renderMine(root: HTMLElement): void {
     </div>
 
     <div class="card">
-      <b>完成反馈</b> · 奖励随使用递减（新的一周反馈会更安静）
+      <b>完成反馈</b>
       <select id="feedback-select" style="margin-top:6px">
         <option value="">跟随使用进度</option>
         <option value="rich">丰富（始终有完成音）</option>
@@ -163,12 +166,7 @@ export function renderMine(root: HTMLElement): void {
 
   // 导出
   root.querySelector('#export-btn')!.addEventListener('click', () => {
-    const blob = new Blob([exportJson(getState())], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `focusladder-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 0);   // 旧 Safari 兼容：延后回收
+    downloadBackup(exportJson(getState()));
   });
 
   // 导入（覆盖确认 → 校验 → 整体替换；失败给出行内提示，不抛错）
@@ -177,8 +175,11 @@ export function renderMine(root: HTMLElement): void {
     (root.querySelector('#import-file') as HTMLInputElement).click();
   });
   root.querySelector('#import-file')!.addEventListener('change', (e) => {
-    const file = (e.target as HTMLInputElement).files?.[0];
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
     if (file == null) return;
+    importResult.textContent = '';
     void file.text().then(text => {
       const restored = importJson(text);
       if (restored == null) {
@@ -189,6 +190,8 @@ export function renderMine(root: HTMLElement): void {
       commit(st => ({ ...restored, profile: { ...restored.profile, onboarded: st.profile.onboarded } }));
       importResult.textContent = '导入成功 ✓';
       window.setTimeout(() => showTab('mine'), 600);
+    }).catch(() => {
+      importResult.textContent = '导入失败：请检查文件能否读取，以及本机是否有足够的存储空间。';
     });
   });
 
@@ -255,14 +258,15 @@ function renderPlanList(root: HTMLElement): void {
 /** 失手卡常态：触发按钮 + 统计 */
 function renderLapseBody(root: HTMLElement): void {
   const s = getState();
-  const restart = lapseRestartRate(s.lapses, s.ladderSessions, new Date());
+  const restart = lapseRestartSummary(s.lapses, s.ladderSessions, new Date());
   const body = root.querySelector<HTMLElement>('#lapse-body')!;
   if (body == null) return;
   body.innerHTML = `
     <div style="margin:8px 0">
       ${TRIGGERS.map(t => `<button class="secondary lapse-btn" data-t="${t.id}">${t.label}</button>`).join(' ')}
     </div>
-    <p class="dim">${restart == null ? '还没有记录。' : `失手后 24 小时内重启率：${Math.round(restart * 100)}%（关键指标：24 小时内回来）`} 最近 ${Math.min(s.lapses.length, 5)} 条：${s.lapses.slice(-5).reverse().map(l => TRIGGERS.find(t => t.id === l.trigger)?.label ?? '?').join('、') || '—'}</p>`;
+    <p class="dim">${restart.rate == null ? '暂无观察满 24 小时的失手记录。' : `失手后 24 小时内重启率：${Math.round(restart.rate * 100)}%（${restart.restarted}/${restart.observed} 条已观察记录）`} 待观察：${restart.pending} 条。最近 ${Math.min(s.lapses.length, 5)} 条：${s.lapses.slice(-5).reverse().map(l => TRIGGERS.find(t => t.id === l.trigger)?.label ?? '?').join('、') || '—'}</p>
+    <p class="dim">重启指失手后重新开始一次训练，提前结束也算；未满 24 小时的记录暂不计入比例。</p>`;
   body.querySelectorAll<HTMLButtonElement>('.lapse-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       commit(st => ({ ...st, lapses: [...st.lapses, { ts: Date.now(), trigger: btn.dataset.t as LapseTrigger }] }));
@@ -278,7 +282,7 @@ function renderLapseFeedback(root: HTMLElement, trigger: LapseTrigger): void {
   if (body == null) return;
   body.innerHTML = `
     <p style="margin:8px 0 4px"><b>记下了</b>（${label}）。</p>
-    <p class="dim" style="margin:0 0 10px">失手不是失败——<b>24 小时内完成一次任意时长的训练，这一页就翻过去了。</b>现在就从 2 分钟开始？</p>
+    <p class="dim" style="margin:0 0 10px">失手不是失败。<b>可以在 24 小时内重新开始一次训练，不要求一次做完。</b>现在就从 2 分钟开始？</p>
     <button id="lapse-restart">现在练 2 分钟</button>
     <button class="secondary" id="lapse-back">先不了</button>`;
   body.querySelector('#lapse-restart')!.addEventListener('click', () => openLadder(1, 'mine'));
@@ -287,6 +291,11 @@ function renderLapseFeedback(root: HTMLElement, trigger: LapseTrigger): void {
 
 function renderAuditList(root: HTMLElement): void {
   const items = getState().envAudit;
+  function updateCount(): void {
+    const current = getState().envAudit;
+    root.querySelector('#audit-count')!.textContent = current.filter(i => i.done).length + '/' + current.length;
+  }
+  updateCount();
   const el = root.querySelector<HTMLElement>('#audit-list')!;
   el.innerHTML = items.map(i => `
     <div class="plan-row">
@@ -300,6 +309,7 @@ function renderAuditList(root: HTMLElement): void {
           ? { ...i, done: cb.checked, doneAt: cb.checked ? Date.now() : undefined }
           : i),
       }));
+      updateCount();
     });
   });
 }

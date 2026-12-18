@@ -1,41 +1,9 @@
-// 首次引导：科学依据精简版 → 三轴自评基线 → SART 基线测量（PRODUCT-SPEC §3.8/§3.6）
-import { SCIENCE_SECTIONS, renderScience } from './science';
-import { renderSart } from './sart';
+// 可选的首次自评，仅从趋势页进入。
+import { renderSart, sartDoneToday } from './sart';
 import { commit } from './store-binding';
 import type { SelfRatings } from '../core/types';
 
-export function renderOnboarding(root: HTMLElement, finish: () => void): void {
-  step1(root, finish);
-}
-
-function step1(root: HTMLElement, finish: () => void): void {
-  const brief = SCIENCE_SECTIONS.slice(0, 2).concat(SCIENCE_SECTIONS[SCIENCE_SECTIONS.length - 1]!);
-  root.innerHTML = `
-    <div>
-      <div class="card">
-        <h1 style="margin:0 0 4px; font-size:22px">专注阶梯</h1>
-        <p class="dim" style="margin:0 0 12px">前额叶渐进训练 · 专注力 / 学习力 / 情绪调节</p>
-      </div>
-      ${brief.map(sec => `
-        <div class="card">
-          <b>${sec.title}</b> <span class="dim">· ${sec.strength}</span>
-          <p class="dim" style="margin:6px 0 0">${sec.body}</p>
-        </div>`).join('')}
-      <div class="card">
-        <p class="dim">预期：两周可能感到变化，八周一个完整周期，巩固以月计。没有"7 天重置"。
-        本产品不诊断、不治疗任何疾病；持续强烈困扰请寻求专业帮助。</p>
-        <button id="ob-next">下一步 · 建立基线</button>
-        <button class="secondary" id="ob-science">看完整依据</button>
-      </div>
-    </div>`;
-  root.querySelector('#ob-next')!.addEventListener('click', () => step2(root, finish));
-  root.querySelector('#ob-science')!.addEventListener('click', () => {
-    root.innerHTML = '';
-    renderScience(root, () => step1(root, finish));   // 返回即回到引导第一步
-  });
-}
-
-function step2(root: HTMLElement, finish: () => void): void {
+export function renderBaseline(root: HTMLElement, finish: () => void): void {
   const axes: { key: keyof SelfRatings; label: string; q: string }[] = [
     { key: 'focus', label: '专注', q: '最近，我能一段完整时间专注在一件事上' },
     { key: 'emotion', label: '情绪', q: '最近，我的情绪起伏平缓、可自我调节' },
@@ -49,7 +17,7 @@ function step2(root: HTMLElement, finish: () => void): void {
         <div class="rating-row" data-axis="${a.key}">
           ${[1, 2, 3, 4, 5].map(n => `<button class="rate-btn secondary" data-v="${n}">${n}</button>`).join('')}
         </div>`).join('')}
-      <button id="ob-next" style="margin-top:14px" disabled>下一步 · 基线测量（90 秒）</button>
+      <button id="ob-next" style="margin-top:14px" disabled>${sartDoneToday() ? '保存自评' : '保存并进入可选测量'}</button>
     </div>`;
 
   const picked: Partial<SelfRatings> = {};
@@ -74,22 +42,7 @@ function step2(root: HTMLElement, finish: () => void): void {
       selfRatings: ratings,
       at: Date.now(),
     } } }));
-    step3(root, finish);
-  });
-}
-
-function step3(root: HTMLElement, finish: () => void): void {
-  root.innerHTML = '';
-  renderSart(root, {
-    isBaseline: true,
-    done: () => {
-      root.innerHTML = `
-        <div class="card closing">
-          <h2 style="margin:0 0 8px">准备就绪</h2>
-          <p class="dim">从今天起：地基勾选 → 90 秒测量 → 一次训练。总共 10-20 分钟。做完就离开屏幕——这也是训练的一部分。</p>
-          <button id="ob-done">开始使用</button>
-        </div>`;
-      root.querySelector('#ob-done')!.addEventListener('click', finish);
-    },
+    if (sartDoneToday()) finish();
+    else renderSart(root, { isBaseline: true, done: finish });
   });
 }

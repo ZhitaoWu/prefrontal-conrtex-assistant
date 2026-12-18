@@ -38,6 +38,14 @@ function isString(value: unknown): value is string {
   return typeof value === 'string';
 }
 
+function isInteger(value: unknown, min: number, max: number): value is number {
+  return isFiniteNumber(value, min, max) && Number.isInteger(value);
+}
+
+function isOneOf(value: unknown, options: string[]): boolean {
+  return isString(value) && options.includes(value);
+}
+
 function isDateKey(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00Z');
@@ -54,10 +62,10 @@ function isSartResult(value: unknown): boolean {
 function isAppState(value: unknown): value is AppState {
   if (!isRecord(value) || !isRecord(value.profile)) return false;
   const profile = value.profile;
-  if (profile.onboarded != null && typeof profile.onboarded !== 'boolean') return false;
-  if (profile.ladderLevel != null && !isFiniteNumber(profile.ladderLevel, 1, 7)) return false;
-  if (profile.quietMode != null && !['rich', 'fading', 'quiet'].includes(String(profile.quietMode))) return false;
-  if (profile.feedbackOverride != null && !['rich', 'fading', 'quiet'].includes(String(profile.feedbackOverride))) return false;
+  if (profile.onboarded !== undefined && typeof profile.onboarded !== 'boolean') return false;
+  if (profile.ladderLevel !== undefined && !isInteger(profile.ladderLevel, 1, 7)) return false;
+  if (profile.quietMode !== undefined && !isOneOf(profile.quietMode, ['rich', 'fading', 'quiet'])) return false;
+  if (profile.feedbackOverride != null && !isOneOf(profile.feedbackOverride, ['rich', 'fading', 'quiet'])) return false;
   if (profile.lastActiveDate != null && !isDateKey(profile.lastActiveDate)) return false;
   if (profile.baseline != null) {
     if (!isRecord(profile.baseline) || !isFiniteNumber(profile.baseline.at)) return false;
@@ -69,10 +77,10 @@ function isAppState(value: unknown): value is AppState {
     }
   }
   const arrays: Record<string, (item: unknown) => boolean> = {
-    ladderSessions: item => isRecord(item) && isString(item.id) && ['guided', 'real'].includes(String(item.mode))
-      && isFiniteNumber(item.level, 1, 7) && isFiniteNumber(item.plannedSec) && isFiniteNumber(item.actualSec)
-      && ['completed', 'abandoned'].includes(String(item.status)) && isFiniteNumber(item.startedAt)
-      && isFiniteNumber(item.endedAt) && (item.rating == null || isFiniteNumber(item.rating, 1, 5))
+    ladderSessions: item => isRecord(item) && isString(item.id) && isOneOf(item.mode, ['guided', 'real'])
+      && isInteger(item.level, 1, 7) && isFiniteNumber(item.plannedSec) && isFiniteNumber(item.actualSec)
+      && isOneOf(item.status, ['completed', 'abandoned']) && isFiniteNumber(item.startedAt)
+      && isFiniteNumber(item.endedAt) && (item.rating == null || isInteger(item.rating, 1, 5))
       && (item.taskNote == null || isString(item.taskNote)),
     sart: isSartResult,
     gonogo: item => isRecord(item) && isFiniteNumber(item.date) && isFiniteNumber(item.nogoAccuracy, 0, 1)
@@ -88,7 +96,7 @@ function isAppState(value: unknown): value is AppState {
     envAudit: item => isRecord(item) && isString(item.id) && isString(item.title) && isString(item.category)
       && typeof item.done === 'boolean' && (item.doneAt == null || isFiniteNumber(item.doneAt)),
     lapses: item => isRecord(item) && isFiniteNumber(item.ts)
-      && ['boredom', 'stress', 'bedtime', 'social', 'habit', 'other'].includes(String(item.trigger))
+      && isOneOf(item.trigger, ['boredom', 'stress', 'bedtime', 'social', 'habit', 'other'])
       && (item.note == null || isString(item.note)),
     foundation: item => isRecord(item) && isDateKey(item.date) && isFiniteNumber(item.sleepBucket, 0, 3)
       && Number.isInteger(item.sleepBucket) && isFiniteNumber(item.exerciseBucket, 0, 2) && Number.isInteger(item.exerciseBucket),
@@ -99,10 +107,14 @@ function isAppState(value: unknown): value is AppState {
       && (item.oneThing == null || isString(item.oneThing)),
   };
   if (value.contract != null && !(isRecord(value.contract) && isString(value.contract.text)
-    && ['record', 'daily'].includes(String(value.contract.intensity)) && isFiniteNumber(value.contract.createdAt))) return false;
+    && isOneOf(value.contract.intensity, ['record', 'daily']) && isFiniteNumber(value.contract.createdAt))) return false;
   for (const [key, check] of Object.entries(arrays)) {
     const candidate = value[key];
-    if (candidate != null && (!Array.isArray(candidate) || !candidate.every(check))) return false;
+    if (candidate != null) {
+      if (!Array.isArray(candidate) || !candidate.every(check)) return false;
+      const ids = candidate.filter(isRecord).filter(item => 'id' in item).map(item => item.id);
+      if (new Set(ids).size !== ids.length) return false;
+    }
   }
   return true;
 }

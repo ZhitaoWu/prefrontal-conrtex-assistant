@@ -20,13 +20,13 @@ test('冲动刹车：说明、启动、结束出报告', async ({ page }) => {
   await page.reload();
   await page.clock.install();
 
-  await page.getByRole('button', { name: '训练', exact: true }).click();
-  await page.getByRole('button', { name: '开始冲动刹车' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /冲动刹车/ }).click();
 
   // 线索不足 4 个时的引导提示
   await expect(page.getByText(/至少 4 个线索/)).toBeVisible();
   await page.getByRole('button', { name: '返回' }).click();
-  await expect(page.getByRole('button', { name: '开始冲动刹车' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /冲动刹车/ })).toBeVisible();
 });
 
 test('冲动刹车：注入线索后可运行并出报告', async ({ page }) => {
@@ -49,15 +49,14 @@ test('冲动刹车：注入线索后可运行并出报告', async ({ page }) => 
   await page.reload();
   await page.clock.install();
 
-  await page.getByRole('button', { name: '训练', exact: true }).click();
-  await page.getByRole('button', { name: '开始冲动刹车' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /冲动刹车/ }).click();
   await page.getByRole('button', { name: /60 试次/ }).click();
 
   await expect(page.locator('#gng-stim')).toBeVisible();
   await page.waitForTimeout(2600); // 至少跑两三个试次
   await page.locator('#gng-quit').click();
 
-  // 完成不足 80%：走"未完成"路径，不污染练习曲线
   await expect(page.getByText('本次未完成')).toBeVisible();
   await page.getByRole('button', { name: '好的' }).click();
 });
@@ -80,7 +79,7 @@ test('情绪标签日记：两步选词并记录', async ({ page }) => {
   await page.reload();
   await page.clock.install();
 
-  await page.getByRole('button', { name: '情绪', exact: true }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
   await page.getByRole('button', { name: '记一笔' }).click();
   await page.getByRole('button', { name: '烦躁', exact: true }).click();
   await page.getByRole('button', { name: '不耐烦' }).click();
@@ -88,8 +87,9 @@ test('情绪标签日记：两步选词并记录', async ({ page }) => {
   // 可选情境输入 → 记下 → 回今日页
   await page.locator('#note-input').fill('排队时又开始刷');
   await page.getByRole('button', { name: '记下' }).click();
-  await expect(page.getByText('今日训练', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '情绪', exact: true }).click();
+  await expect(page.locator('#today-primary')).toBeVisible();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.locator('[data-tab=trends]').click();
   await expect(page.getByText(/近 7 天情绪粒度：/)).toContainText('1');
 });
 
@@ -111,8 +111,8 @@ test('留白练习：选择不适感 → 60 秒（clock 加速）→ 结束自�
   await page.reload();
   await page.clock.install();
 
-  await page.getByRole('button', { name: '情绪', exact: true }).click();
-  await page.getByRole('button', { name: '进入留白' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /留白练习/ }).click();
   await page.locator('#b-before').selectOption('5');
   await page.getByRole('button', { name: '60 秒' }).click();
 
@@ -127,5 +127,5 @@ test('留白练习：选择不适感 → 60 秒（clock 加速）→ 结束自�
   await page.getByRole('button', { name: '2', exact: true }).click();
   await expect(page.getByText(/开始 5 → 现在 2/)).toBeVisible();
   await page.getByRole('button', { name: '返回' }).click();
-  await expect(page.getByText('今日训练', { exact: true })).toBeVisible();
+  await expect(page.locator('#today-primary')).toBeVisible();
 });

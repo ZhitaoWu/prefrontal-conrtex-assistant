@@ -15,7 +15,7 @@ export function renderGoNoGo(root: HTMLElement, done: () => void): void {
   if (cues.length < 4) {
     root.innerHTML = `
       <div class="card">
-        <p>需要至少 4 个线索才能开始（在"我的 → 线索库"添加你最常刷的 App/游戏）。</p>
+        <p>需要至少 4 个线索才能开始（在"我的 → 冲动刹车线索"添加你最常刷的 App/游戏）。</p>
         <button class="secondary" id="back">返回</button>
       </div>`;
     root.querySelector('#back')!.addEventListener('click', done);
@@ -46,7 +46,7 @@ function start(root: HTMLElement, n: number, done: () => void): void {
   const responses: { trialIndex: number; rtMs: number | null }[] = [];
   const stimShownAt = { t: 0 };
   const previous = state.gonogo[state.gonogo.length - 1];
-  let stimMs = previous?.nextStimMs ?? previous?.stimMs ?? START_STIM_MS;
+  const stimMs = previous?.nextStimMs ?? previous?.stimMs ?? START_STIM_MS;
   let cancelled = false;
   let finished = false;
   let currentListener: (() => void) | null = null;
@@ -111,8 +111,7 @@ function start(root: HTMLElement, n: number, done: () => void): void {
     if (stimulusTimer != null) window.clearTimeout(stimulusTimer);
     if (intervalTimer != null) window.clearTimeout(intervalTimer);
     ac.abort();   // 移除本会话的全部监听
-    // 中途退出且完成不足 80%：不计入练习曲线，也不更新自适应难度（残缺数据的准确率会拉偏 stimMs）
-    if (responses.length < trials.length * 0.8) {
+    if (responses.length < trials.length) {
       root.innerHTML = `
         <div class="card">
           <h2 style="margin:0 0 8px">本次未完成</h2>

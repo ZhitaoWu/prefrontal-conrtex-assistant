@@ -4,6 +4,7 @@
    主题：跟随系统（prefers-color-scheme），可手动覆盖（html[data-theme]）。 */
 
 :root {
+  --page-bg: #f7f8fa;
   /* 浅色令牌 */
   --primary: #3a6ea5;
   --primary-deep: #2d5a8c;
@@ -22,6 +23,7 @@
 
 /* 深色令牌：手动强制深色 */
 :root[data-theme='dark'] {
+  --page-bg: #13202f;
   --primary: #7aa7d4;
   --primary-deep: #4d7fb8;
   --primary-soft: rgba(122, 167, 212, 0.14);
@@ -39,6 +41,7 @@
 /* 深色令牌：跟随系统（未手动选浅色时生效） */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    --page-bg: #13202f;
     --primary: #7aa7d4;
     --primary-deep: #4d7fb8;
     --primary-soft: rgba(122, 167, 212, 0.14);
@@ -55,6 +58,7 @@
 }
 
 * { box-sizing: border-box; }
+html { scroll-padding-block: 80px 88px; background-color: var(--page-bg); }
 
 html, body {
   margin: 0;
@@ -91,7 +95,7 @@ body {
   margin: 0 auto;
   padding: 16px;
   padding-top: max(16px, env(safe-area-inset-top));
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-bottom: calc(94px + env(safe-area-inset-bottom));
 }
 
 /* ===== 玻璃卡片 ===== */
@@ -106,6 +110,38 @@ body {
   margin-bottom: 14px;
 }
 .card svg { display: block; width: 100%; max-width: 100%; height: auto; }
+.today-primary { text-align: center; max-width: 430px; margin: clamp(16px, 7vh, 80px) auto 28px; }
+.today-primary h1 { font-size: clamp(21px, 6.6vw, 28px); font-weight: 600; margin: 22px 0; }
+.landscape { color: #6d99b6; margin: auto; width: 100%; max-width: 360px; }
+.landscape svg { display: block; width: 100%; border-radius: 44% 44% 52% 48% / 30% 30% 24% 22%; }
+.night .landscape { color: #94acd3; background: linear-gradient(160deg, #233b62, #4e6791); border-radius: 80px; overflow: hidden; }
+.launch, #t-bedtime { width: 94%; margin: auto; }
+#task-input { width: 100%; padding: 14px; text-align: center; border-radius: 16px; }
+#t-train, #t-bedtime, #finish { width: 100%; min-height: 56px; margin-top: 14px; font-weight: 600; font-size: 18px; }
+#t-bedtime { width: 94%; margin-top: 0; }
+.launch .dim { margin: 12px 0; font-size: 14px; }
+.launch-options { display: flex; justify-content: center; align-items: center; }
+.launch-options button { color: var(--primary); background: none; box-shadow: none; border-radius: 0; min-height: 48px; padding: 8px 16px; }
+.launch-options button + button { border-left: 1px solid var(--card-border); }
+#durations button { margin: 4px; padding: 9px 14px; }
+#durations button[aria-pressed="true"] { background: var(--btn-grad); color: white; }
+.commitment { text-align: center; overflow-wrap: anywhere; }
+.focus-end { max-width: 420px; margin: 8vh auto; padding-block: 32px; }
+.focus-end h2 { margin: 8px 0; }
+.focus-end #rating { border-top: 1px solid var(--card-border); margin-top: 24px; }
+.tool-list h2 { font-size: 15px; color: var(--text-dim); font-weight: 500; margin: 0 0 6px; }
+.tool-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; box-shadow: none; border-radius: 0; padding: 13px 0; color: var(--text); }
+.tool-list button span { font-size: 14px; color: var(--text-dim); }
+.tool-list button span::after { content: ' ›'; padding-left: 6px; }
+.tool-list button + button, .tool-list details { border-top: 1px solid var(--card-border); }
+.tool-list summary { padding: 12px 0; }
+.tool-list button:active { background: var(--primary-soft); }
+.chart-scale, .chart-dates { display: flex; justify-content: space-between; gap: 12px; }
+.chart-summary { margin: 8px 0 4px; }
+.chart-empty { margin: 10px 0; }
+.foundation-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 8px; }
+.foundation-fields label { display: block; margin-bottom: 4px; }
+.foundation-fields select { width: 100%; }
 
 /* ===== 按钮体系：胶囊形 ===== */
 button {
@@ -149,21 +185,20 @@ select option { color: #23303c; background: #fff; }
 
 .dim { color: var(--text-dim); font-size: 15px; }
 
-/* ===== Tab 栏：玻璃 sticky ===== */
+/* 触手可及的底部导航 */
+.app-header {
+  position: sticky; top: env(safe-area-inset-top); z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; padding: 4px 10px; border-radius: 20px;
+  background: var(--tab-bg); backdrop-filter: blur(16px);
+}
+.app-header strong { display: flex; align-items: center; gap: 10px; margin-left: 6px; }
+.app-header i { width: 4px; height: 16px; border-radius: 2px; background: var(--primary); box-shadow: -6px 4px var(--primary), -12px 8px var(--primary); margin: -7px 0 0 12px; }
 .tabbar {
-  display: flex;
-  gap: 4px;
-  position: sticky;
-  top: max(0px, env(safe-area-inset-top));
-  z-index: 20;
-  background: var(--tab-bg);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  padding: 4px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow);
+  display: flex; position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
+  bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 560px;
+  padding: 6px; border-radius: 28px; background: var(--tab-bg); backdrop-filter: blur(18px);
+  border: 1px solid var(--card-border); box-shadow: var(--shadow);
 }
 .tabbar button {
   border: none;
@@ -208,6 +243,8 @@ select option { color: #23303c; background: #fff; }
   text-shadow: 0 2px 24px rgba(122, 167, 212, 0.35);
 }
 .train-fullscreen .dim { color: rgba(214, 228, 240, 0.72); }
+.train-fullscreen p, #task-show { max-width: min(100%, 560px); padding: 0 20px; text-align: center; overflow-wrap: anywhere; }
+#task-show { max-height: 28vh; overflow-y: auto; }
 .train-fullscreen button.secondary {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.16);
@@ -251,18 +288,17 @@ select option { color: #23303c; background: #fff; }
 }
 .bedtime-card .mode-btn:hover { box-shadow: 0 4px 14px rgba(122, 167, 212, 0.25); }
 
-/* 呼吸相位文字：随相位淡入（时长由 JS 按相位秒数设定） */
 .phase-label {
   color: rgba(214, 228, 240, 0.88);
   font-size: 18px;
   letter-spacing: 3px;
   min-height: 28px;
-  opacity: 0;
+  opacity: 1;
 }
 .phase-label.urge { color: var(--primary); }
-.phase-fade { animation: phaseFade 3s ease both; }
+.phase-fade { animation: phaseFade 0.3s ease both; }
 @keyframes phaseFade {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0.8; transform: translateY(3px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -274,7 +310,7 @@ select option { color: #23303c; background: #fff; }
 }
 
 .closing { text-align: center; }
-.rating-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.rating-row { display: flex; gap: clamp(6px, 2vw, 10px); justify-content: center; flex-wrap: wrap; }
 .rate-btn {
   min-width: 46px;
   min-height: 46px;
@@ -320,6 +356,8 @@ select option { color: #23303c; background: #fff; }
 .coarse-btn:hover { box-shadow: 0 3px 12px rgba(58, 110, 165, 0.18); }
 
 /* 我的 */
+#cue-input { min-width: 0; }
+#cue-add { flex-shrink: 0; white-space: nowrap; }
 .cue-chip {
   display: inline-flex; align-items: center; gap: 4px;
   background: var(--primary-soft);
@@ -331,20 +369,8 @@ select option { color: #23303c; background: #fff; }
 .plan-row label { display: flex; gap: 6px; align-items: flex-start; }
 
 /* 冲动冲浪全局入口 */
-#urge-fab {
-  position: fixed;
-  right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  border-radius: 999px;
-  background: linear-gradient(135deg, #d9a44a, #b7791f);
-  border: none;
-  padding: 12px 18px;
-  z-index: 60;
-  box-shadow: 0 6px 20px rgba(183, 121, 31, 0.35);
-}
-#urge-fab:hover { box-shadow: 0 8px 26px rgba(183, 121, 31, 0.45); }
-/* 训练进行中隐藏冲动入口：引导模式会话内无其他信息源（PRODUCT-SPEC §3.1） */
-#app:has(.train-fullscreen) #urge-fab { display: none; }
+#urge-fab { font-size: 14px; padding: 10px; min-height: 44px; background: none; box-shadow: none; color: var(--primary); }
+#app:has(.train-fullscreen) :is(.app-header, .tabbar) { display: none; }
 #urge-overlay {
   position: fixed; inset: 0;
   background: rgba(13, 27, 46, 0.55);
@@ -356,6 +382,19 @@ select option { color: #23303c; background: #fff; }
 .urge-card { max-width: 420px; width: 100%; }
 
 details summary { cursor: pointer; }
+.card { overflow-wrap: anywhere; }
+@media (max-height: 670px) {
+  .today-primary { margin-top: 0; }
+  .landscape { max-width: 245px; }
+  .today-primary h1 { margin: 12px 0; }
+}
+@media (max-height: 480px) {
+  .landscape { display: none; }
+  #app:has(#task-input:focus) :is(.app-header, .tabbar, .today-primary h1) { display: none; }
+  .train-fullscreen { gap: 6px; overflow-y: auto; justify-content: safe center; }
+  .train-fullscreen .breath-circle { width: 42px; height: 42px; flex-shrink: 0; }
+  .train-fullscreen p { margin: 0; }
+}
 ul { padding-left: 18px; }
 
 /* 移动端小屏：反应任务字号与按钮间距收敛 */

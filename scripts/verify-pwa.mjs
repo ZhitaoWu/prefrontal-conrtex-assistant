@@ -7,7 +7,14 @@ const BASE = process.env.PWA_BASE_URL ?? 'http://localhost:4173/';
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
   const page = await browser.newPage();
+  page.setDefaultTimeout(15_000);
+  page.on('pageerror', error => console.error('pageerror:', error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') console.error('console:', message.text());
+  });
+  page.on('requestfailed', request => console.error('requestfailed:', request.url(), request.failure()?.errorText));
   await page.addInitScript(() => {
+    if (localStorage.getItem('focusladder:state') != null) return;
     localStorage.setItem('focusladder:state', JSON.stringify({
       schemaVersion: 2,
       data: { profile: { onboarded: true, ladderLevel: 1, quietMode: 'rich' } },
@@ -40,6 +47,7 @@ try {
 
   await page.getByRole('button', { name: '今日', exact: true }).waitFor();
   await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.locator('summary').filter({ hasText: '环境清单' }).click();
   const firstAudit = page.locator('#audit-list input[type="checkbox"]').first();
   await firstAudit.check();
   const onlineWrite = await page.evaluate(() => {
@@ -55,6 +63,7 @@ try {
     const keys = (await Promise.all(cacheNames.map(async name => (await caches.open(name)).keys()))).flat();
     return keys.some(request => /\.js(?:\?|$)/.test(request.url))
       && keys.some(request => /\.css(?:\?|$)/.test(request.url))
+      && keys.some(request => /\/icon-512\.png(?:\?|$)/.test(request.url))
       && registration?.active != null;
   });
   if (!cachedAppAssets) throw new Error('入口 JS/CSS 未进入离线缓存');
@@ -63,14 +72,16 @@ try {
   await page.context().setOffline(true);
   await page.reload({ waitUntil: 'load' });
   await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.locator('summary').filter({ hasText: '环境清单' }).click();
   await page.locator('#audit-list input[type="checkbox"]').first().waitFor();
   const offlineWrite = page.locator('#audit-list input[type="checkbox"]').first();
+  if (!await offlineWrite.isChecked()) throw new Error('在线写入未能在离线刷新后读取');
   await offlineWrite.uncheck();
-  await offlineWrite.check();
   await page.reload({ waitUntil: 'load' });
   await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.locator('summary').filter({ hasText: '环境清单' }).click();
   await page.locator('#audit-list input[type="checkbox"]').first().waitFor();
-  if (!await page.locator('#audit-list input[type="checkbox"]').first().isChecked()) {
+  if (await page.locator('#audit-list input[type="checkbox"]').first().isChecked()) {
     throw new Error('离线写入未能在刷新后读取');
   }
   await page.context().setOffline(false);

@@ -1,0 +1,28 @@
+name: Check web and Android
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --registry=https://registry.npmjs.org --replace-registry-host=always
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      # CI uses an ephemeral key. Only the maintainer-signed APK goes on Releases.
+      - run: npm run build:android

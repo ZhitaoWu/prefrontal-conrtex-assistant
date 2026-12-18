@@ -24,8 +24,8 @@ async function seed(page: import('@playwright/test').Page): Promise<void> {
 test('睡前模式：默认建议 → 记录昨晚熄灯 → 建议递进更新', async ({ page }) => {
   await seed(page);
 
-  await page.getByRole('button', { name: '训练', exact: true }).click();
-  await page.getByRole('button', { name: '进入睡前模式' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /睡前模式/ }).click();
 
   // 无记录 → 默认 22:30
   await expect(page.getByText('今晚建议')).toContainText('22:30');
@@ -41,8 +41,8 @@ test('睡前模式：默认建议 → 记录昨晚熄灯 → 建议递进更新'
 test('睡前模式：明日一事与助眠呼吸完整流程', async ({ page }) => {
   await seed(page);
 
-  await page.getByRole('button', { name: '训练', exact: true }).click();
-  await page.getByRole('button', { name: '进入睡前模式' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /睡前模式/ }).click();
 
   // 明日一事
   await page.locator('#bt-onething').fill('把调研报告初稿写完');
@@ -59,10 +59,10 @@ test('睡前模式：明日一事与助眠呼吸完整流程', async ({ page }) 
   await page.getByRole('button', { name: '晚安' }).click();
 
   // 回到训练 tab 主视图；刷新后建议仍为默认（本测试未记录熄灯）——持久化与重渲染正常
-  await expect(page.getByRole('button', { name: '进入睡前模式' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /睡前模式/ })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: '训练', exact: true }).click();
-  await page.getByRole('button', { name: '进入睡前模式' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /睡前模式/ }).click();
   await expect(page.getByText('今晚建议')).toContainText('22:30');
   // 明日一事已持久化
   await expect(page.locator('#bt-onething')).toHaveValue('把调研报告初稿写完');
@@ -85,7 +85,7 @@ test('v1 旧数据打开应用不报错且睡前模式可用（迁移）', async
   });
   await page.reload();
 
-  await page.getByRole('button', { name: '训练', exact: true }).click();
-  await page.getByRole('button', { name: '进入睡前模式' }).click();
+  await page.getByRole('button', { name: '工具', exact: true }).click();
+  await page.getByRole('button', { name: /睡前模式/ }).click();
   await expect(page.getByText('今晚建议')).toContainText('22:30');
 });

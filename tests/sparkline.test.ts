@@ -63,4 +63,13 @@ describe('renderSparkline', () => {
     expect(single).toContain('<svg');
     expect(single).not.toContain('NaN');
   });
+
+  it('固定 0–100 参照下 50 分在中线，使用直线保留真实变化幅度', () => {
+    const svg = renderSparkline([0, 50, 100], { min: 0, max: 100 });
+    expect(svg).toContain('M 4.0 42.0 L 150.0 24.0 L 296.0 6.0');
+    const single = renderSparkline([50], { min: 0, max: 100 });
+    expect(single).toContain('cy="24.0"');
+    const levels = renderSparkline([1, 7], { min: 1, max: 7 });
+    expect(levels).toContain('M 4.0 42.0 L 296.0 6.0');
+  });
 });

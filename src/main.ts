@@ -17,7 +17,7 @@ mountApp(document.getElementById('app')!);
 trackDailyUsage();   // 每日使用时长自限（PRODUCT-SPEC §3.7）
 
 // PWA：仅生产构建注册 Service Worker（dev 模式不注册，避免 HMR 缓存干扰）
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && import.meta.env.MODE !== 'android' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('./sw.js');
   });

@@ -4,7 +4,7 @@ import { createTrainingClock } from '../src/core/training-clock';
 describe('训练计时与离屏规则', () => {
   it('引导只累计前台时间，多次切屏和重复事件不会重复累计', () => {
     let now = 0;
-    const clock = createTrainingClock('guided', () => now, () => now);
+    const clock = createTrainingClock(() => now);
     now = 20_000;
     clock.setVisible(false);
     now += 300_000;
@@ -21,31 +21,21 @@ describe('训练计时与离屏规则', () => {
     expect(clock.elapsedSec()).toBe(35);
   });
 
-  it('实战切屏后继续累计，不依赖计时回调被执行', () => {
+  it('暂停后即使前台时间推进也不累计，直到明确恢复', () => {
     let now = 0;
-    const clock = createTrainingClock('real', () => now, () => now);
-    now = 20_000;
+    const clock = createTrainingClock(() => now);
+    now = 12_500;
     clock.setVisible(false);
-    now += 300_000;
-    expect(clock.elapsedSec()).toBe(320);
+    now += 600_000;
+    expect(clock.elapsedSec()).toBe(12.5);
     clock.setVisible(true);
-    expect(clock.elapsedSec()).toBe(320);
-  });
-
-  it('系统休眠期间单调时钟不推进，实战仍按自然经过时间校准', () => {
-    let wall = 0;
-    let active = 0;
-    const clock = createTrainingClock('real', () => wall, () => active);
-    wall = active = 10_000;
-    clock.setVisible(false);
-    wall += 600_000;
-    clock.setVisible(true);
-    expect(clock.elapsedSec()).toBe(610);
+    now += 500;
+    expect(clock.elapsedSec()).toBe(13);
   });
 
   it('引导从隐藏状态开始时不累计后台时长', () => {
     let now = 0;
-    const clock = createTrainingClock('guided', () => now, () => now);
+    const clock = createTrainingClock(() => now);
     clock.setVisible(false);
     now = 60_000;
     expect(clock.elapsedSec()).toBe(0);

@@ -2,7 +2,7 @@
 
 [**下载最新版 Android APK**](https://github.com/ZhitaoWu/prefrontal-conrtex-assistant/releases/latest/download/FocusLadder.apk) · [更新记录和历史版本](https://github.com/ZhitaoWu/prefrontal-conrtex-assistant/releases) · [安装与备份说明](android/试用说明.txt)
 
-适用于 Android 8.0 及以上。打开下载的 `FocusLadder.apk` 即可安装。应用可离线使用，记录保存在本机。升级前建议先在“我的”导出备份，直接覆盖安装，保留原应用数据。
+适用于 Android 8.0 及以上。打开下载的 `FocusLadder.apk` 即可安装。应用可离线使用，记录保存在本机。升级前建议先在“我的 → 备份与恢复”导出备份，直接覆盖安装，保留原应用数据。
 
 帮助短视频/碎片化游戏重度用户**渐进恢复专注力、学习力与情绪调节能力**的本地 Web 训练系统。
 
@@ -22,7 +22,7 @@ npm install          # 安装开发依赖（vite / vitest / playwright）
 npm run dev          # 启动开发服务器 → http://localhost:5173
 ```
 
-首次直接进入“今日”，可一键开始 2 分钟专注，任务名选填。睡前写下的“明日一事”会在次日白天首次完成前预填。呼吸练习离屏暂停。睡眠、运动和情绪练习在“工具”，自评在“趋势”，科学依据在“我的”。
+首次直接进入“今日”，可一键开始 2 分钟专注，任务名选填。睡前写下的“明日一事”会在次日白天首次完成前预填。首页可自选 1–120 分钟并记忆。切应用、锁屏后暂停，回来手动继续。安卓专注和 90 秒呼吸期间可选系统「固定应用」。睡眠、运动和情绪练习在“工具”，自评在“趋势”，科学依据在“我的”。
 
 ## 测试
 
@@ -37,7 +37,7 @@ npm run e2e          # Playwright 端到端多轮回归（当前配置使用系�
 
 Windows 下若 E2E 在浏览器关闭后迟迟不退出，可先在独立终端运行 `npm run dev -- --port 5173 --strictPort`，再运行测试，让 Playwright 复用已有服务。
 
-当前迭代与试用准备：[2026-12-10 迭代记录](docs/reviews/2026-12-10/ITERATION.md)、[两周试用及真机验收方案](docs/TRIAL-PLAN.md)。引导模式离屏暂停，实战模式离屏继续计时、返回核对结果；关闭/刷新或系统回收后的当前计时不会恢复，不保证锁屏响铃。
+当前迭代与试用准备：[2026-12-10 迭代记录](docs/reviews/2026-12-10/ITERATION.md)、[两周试用及真机验收方案](docs/TRIAL-PLAN.md)。关闭、刷新或系统回收后的当前计时不会恢复。
 
 ## 它会训练什么
 

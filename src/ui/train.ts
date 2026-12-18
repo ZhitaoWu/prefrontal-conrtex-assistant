@@ -1,3 +1,4 @@
+import { tile, icon } from './icons';
 import { renderLadder } from './ladder';
 import { renderGoNoGo } from './gonogo';
 import { renderBedtime } from './bedtime';
@@ -14,23 +15,24 @@ export function renderTrain(root: HTMLElement): void {
   const measured = sartDoneToday();
   const foundation = getState().foundation.find(f => f.date === todayKey());
   root.innerHTML = `
-    <section class="card tool-list">
-      <h2>专注与休息</h2>
-      <button id="go-ladder">专注阶梯<span>选时长和模式</span></button>
-      <button id="go-gonogo">冲动刹车<span>练习停一下</span></button>
-      <button id="go-bedtime">睡前模式<span>明日一事 · 呼吸</span></button>
-    </section>
-    <section class="card tool-list">
-      <h2>照顾情绪</h2>
-      <button id="go-log">记一笔<span>选个心情词</span></button>
-      <button id="go-reappraisal">换个角度想<span>3–5 分钟</span></button>
-      <button id="go-boredom">留白练习<span>1–3 分钟</span></button>
-    </section>
-    <section class="card tool-list">
-      <h2>了解状态</h2>
-      <button id="t-sart" ${measured ? 'disabled' : ''}>${measured ? '今日已测量' : '注意力测量'}<span>90 秒</span></button>
-      <details>
-        <summary>睡眠与运动</summary>
+    <div class="page-heading"><h1>工具</h1></div>
+    <h2 class="section-label">专注与休息</h2>
+    <div class="quick-grid">
+      ${tile('go-ladder', 'focus', '专注阶梯', '自由选档')}
+      ${tile('go-gonogo', 'brake', '冲动刹车', '练习停一下')}
+      ${tile('go-bedtime', 'moon', '睡前模式', '明日一事')}
+      ${tile('go-boredom', 'air', '留白练习', '1–3 分钟')}
+    </div>
+    <h2 class="section-label">心情</h2>
+    <div class="quick-grid">
+      ${tile('go-log', 'note', '记一笔', '选个心情词')}
+      ${tile('go-reappraisal', 'heart', '换个角度想', '3–5 分钟')}
+    </div>
+    <h2 class="section-label">了解状态</h2>
+    <section class="tool-check">
+      ${tile('t-sart', 'measure', measured ? '今日已测量' : '注意力测量', '90 秒', measured)}
+      <details class="setting-group">
+        <summary><span class="action-icon">${icon('sleep')}</span>睡眠与运动</summary>
         <div class="foundation-fields">
           <div><label for="f-sleep">昨晚睡眠</label>
           <select id="f-sleep">

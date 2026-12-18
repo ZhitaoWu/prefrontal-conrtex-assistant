@@ -35,7 +35,7 @@ async function startReal(page: Page): Promise<void> {
   await expect(page.locator('#timer')).toHaveText('2:00');
 }
 
-test('实战离屏继续计时，超时返回只保存计划时长并且只保存一次', async ({ page }) => {
+test('实战离屏暂停，返回等待确认，补足前台时间才完成一次', async ({ page }) => {
   await seed(page);
   await startReal(page);
   await expect(page.locator('#breath-circle')).toHaveCount(0);
@@ -44,11 +44,16 @@ test('实战离屏继续计时，超时返回只保存计划时长并且只保�
   await page.clock.fastForward(300_000);
   expect(await sessions(page)).toHaveLength(0);
   await setHidden(page, false);
+  await expect(page.locator('#resume-session')).toBeVisible();
+  await page.clock.runFor(5000);
+  await expect(page.locator('#timer')).toHaveText('1:40');
+  await page.locator('#resume-session').click();
+  await page.clock.runFor(100_000);
   await expect(page.locator('.closing')).toBeVisible();
   const saved = await sessions(page);
   expect(saved).toHaveLength(1);
   expect(saved[0]).toMatchObject({ mode: 'real', status: 'completed', actualSec: 120, plannedSec: 120 });
-  expect(Number(saved[0]!.endedAt) - Number(saved[0]!.startedAt)).toBe(120_000);
+  expect(Number(saved[0]!.endedAt) - Number(saved[0]!.startedAt)).toBe(425_000);
   await setHidden(page, false);
   await page.clock.runFor(11_000);
   await page.getByRole('button', { name: '4', exact: true }).click();
@@ -65,10 +70,10 @@ test('实战在截止前返回保留正确剩余时间，提前结束保存实�
   await setHidden(page, true);
   await page.clock.fastForward(30_000);
   await setHidden(page, false);
-  await expect(page.locator('#timer')).toHaveText('1:20');
+  await expect(page.locator('#timer')).toHaveText('1:50');
   page.once('dialog', dialog => dialog.accept());
-  await page.locator('#quit').click();
-  expect((await sessions(page))[0]).toMatchObject({ status: 'abandoned', actualSec: 40 });
+  await page.locator('#leave-session').click();
+  expect((await sessions(page))[0]).toMatchObject({ status: 'abandoned', actualSec: 10 });
 });
 
 test('引导离屏不累计，返回后继续；结束后切屏不会再写记录', async ({ page }) => {
@@ -81,6 +86,7 @@ test('引导离屏不累计，返回后继续；结束后切屏不会再写记�
   await page.clock.fastForward(300_000);
   expect(await sessions(page)).toHaveLength(0);
   await setHidden(page, false);
+  await page.locator('#resume-session').click();
   await expect(page.locator('#timer')).toHaveText('1:40');
   await page.clock.runFor(10_000);
   page.once('dialog', dialog => dialog.accept());
@@ -181,12 +187,14 @@ test('新失手显示待观察，观察满 24 小时后两处统计口径一致'
       status: 'abandoned', startedAt: START + 100, endedAt: START + 500 }],
   });
   await page.getByRole('button', { name: '趋势', exact: true }).click();
+  await page.locator('#practice-detail > summary').click();
   await expect(page.getByText('待观察：1 条', { exact: false })).toBeVisible();
   await expect(page.getByText(/暂无观察满 24 小时的记录/)).toBeVisible();
   await page.getByRole('button', { name: '我的', exact: true }).click();
   await expect(page.locator('#lapse-body')).toContainText('待观察：1 条');
   await page.clock.fastForward(DAY);
   await page.getByRole('button', { name: '趋势', exact: true }).click();
+  await page.locator('#practice-detail > summary').click();
   await expect(page.getByText(/失手后 24 小时内重启训练：100%/)).toBeVisible();
   await expect(page.getByText(/1\/1 条已观察记录/)).toBeVisible();
   await page.getByRole('button', { name: '我的', exact: true }).click();
@@ -194,12 +202,11 @@ test('新失手显示待观察，观察满 24 小时后两处统计口径一致'
   await expect(page.locator('#lapse-body')).toContainText('提前结束也算');
 });
 
-test('首页切换已解锁的时长保留任务，软键盘回车直接开始', async ({ page }) => {
+test('首页切换快捷时长保留任务，软键盘回车直接开始', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await seed(page, { profile: { onboarded: true, ladderLevel: 2, quietMode: 'rich' } });
   await page.locator('#task-input').fill('写提纲');
-  await page.locator('#change-time').click();
-  await page.locator('#durations [data-level="1"]').click();
+  await page.locator('[data-minutes="2"]').click();
   await expect(page.locator('#t-train')).toContainText('2 分钟');
   await page.locator('#task-input').focus();
   await page.setViewportSize({ width: 320, height: 300 });
@@ -207,4 +214,40 @@ test('首页切换已解锁的时长保留任务，软键盘回车直接开始',
   await page.locator('#task-input').press('Enter');
   await expect(page.locator('#task-show')).toHaveText('写提纲');
   await expect(page.locator('#timer')).toHaveText('2:00');
+});
+
+test('自由时长可记忆，安卓暂停与网页隐藏同时触发也不重复计时', async ({page}) => {
+  await seed(page);
+  await page.locator('[data-minutes="10"]').click();
+  await page.locator('#minute-range').press('ArrowRight');
+  await page.reload();
+  await expect(page.locator('#t-train')).toContainText('11 分钟');
+  await page.locator('#t-train').click();
+  await page.clock.runFor(10_000);
+  await page.evaluate(() => window.dispatchEvent(new Event('focusladder:pause')));
+  await page.clock.fastForward(30_000);
+  await setHidden(page, true);
+  await page.clock.fastForward(20_000);
+  await setHidden(page, false);
+  await page.evaluate(() => window.dispatchEvent(new Event('focusladder:resume')));
+  await page.locator('#resume-session').click();
+  await page.clock.fastForward(650_000);
+  expect(await sessions(page)).toMatchObject([{plannedSec:660, actualSec:660, status:'completed'}]);
+  await page.locator('#finish').click();
+  await page.locator('[data-tab=trends]').click();
+  await expect(page.locator('.trend-hero h2')).toHaveText('11 分钟');
+});
+
+test('想刷手机：切后台超过 90 秒仍暂停，点继续后才完成', async ({page}) => {
+  await seed(page);
+  await page.locator('#urge-fab').click();
+  await page.locator('#urge-overlay .rate-btn').first().click();
+  await page.clock.runFor(10_000);
+  await setHidden(page, true);
+  await page.clock.fastForward(120_000);
+  await setHidden(page, false);
+  await expect(page.locator('#surf-timer')).toHaveText('80');
+  await page.locator('#surf-resume').click();
+  await page.clock.runFor(80_000);
+  await expect(page.locator('#urge-overlay')).toContainText('现在的冲动有多强');
 });

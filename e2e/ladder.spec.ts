@@ -12,10 +12,10 @@ test('引导模式：启动界面正确，提前结束记录 abandoned 且不清
   await page.getByRole('button', { name: '工具', exact: true }).click();
   await page.getByRole('button', { name: /专注阶梯/ }).click();
 
-  // 档位列表：当前第 1 档高亮；完成 5 次前高档位锁定（渐进设计，解锁规则由单测覆盖）
+  // 档位列表：当前第 1 档高亮；新用户可以直接选任意档位
   await expect(page.locator('.level-btn.current')).toContainText('第 1 档 · 2 分钟');
-  await expect(page.getByRole('button', { name: /第 2 档 · 3 分钟/ })).toBeDisabled();
-  await expect(page.getByRole('button', { name: /第 7 档 · 25 分钟/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /第 2 档 · 3 分钟/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /第 7 档 · 25 分钟/ })).toBeEnabled();
 
   await page.getByRole('button', { name: /第 1 档/ }).click();
   await page.getByRole('button', { name: /引导模式 · 呼吸锚定/ }).click();

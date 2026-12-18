@@ -53,15 +53,38 @@ export function renderTrends(root: HTMLElement): void {
   const levelLatest = levelByDay.reduce<number>((last, value, i) => value == null ? last : i, -1);
   const trainedDays = levelByDay.filter(value => value != null).length;
 
+  const minutes = Array<number>(7).fill(0);
+  for (const session of s.ladderSessions) {
+    const i = dayIndex(session.startedAt) - 7;
+    if (i >= 0 && session.status === 'completed') minutes[i]! += session.actualSec / 60;
+  }
+  const peak = Math.max(...minutes, 1);
+  const total = Math.round(minutes.reduce((a, b) => a + b, 0));
+  const days = minutes.filter(n => n > 0).length;
+  const blocks = sessionCounts.slice(-7).reduce((a,b) => a+b, 0);
   root.innerHTML = `
-    <div class="card">
-      <b>每日状态测量</b> · 90 秒
-      <p class="dim" style="margin:6px 0 8px">${sartDoneToday() ? '今日已测量。' : '想了解自己的注意状态时再测。'}</p>
+    <div class="page-heading"><h1>趋势</h1></div>
+    <section class="card trend-hero">
+      <div class="section-label">近 7 天 · 完成专注</div>
+      <h2>${total} 分钟</h2>
+      <div class="week-bars">${minutes.map((value, i) => `<div aria-label="${keys[i+7]}，${Math.round(value)} 分钟">
+        <small>${value ? Math.round(value) : ''}</small>
+        <div><i style="height:${100 * value / peak}%"></i></div>
+        <span>${i === 6 ? '今天' : '周' + '日一二三四五六'[(now.getDay()+1+i)%7]}</span></div>`).join('')}</div>
+      ${!blocks ? '<button id="first-focus">去专注</button>' : ''}
+    </section>
+    <div class="stats-grid">
+      <div class="stat-tile"><b>${days}</b><span>专注天数</span></div>
+      <div class="stat-tile"><b>${blocks}</b><span>完成次数</span></div>
+      <div class="stat-tile"><b>${s.ladderSessions.some(x => dayIndex(x.startedAt) >= 7) ? completion+'%' : '—'}</b><span>完成率</span></div>
+    </div>
+    <div class="measure-actions">
       <button id="tr-sart" ${sartDoneToday() ? 'disabled' : ''}>${sartDoneToday() ? '今日已测量' : '开始 90 秒测量'}</button>
       ${s.profile.baseline == null ? '<button class="secondary" id="baseline">首次自评</button>' : ''}
     </div>
 
-    <section class="card" id="trend-sart" aria-label="状态分趋势">
+    <details class="setting-group" id="trend-detail"><summary>状态与档位 · 14 天</summary>
+    <section class="chart-card" id="trend-sart" aria-label="状态分趋势">
       <b>状态分趋势</b>${baseline != null ? ` <span class="dim">（基线 ${baseline}）</span>` : ''}
       <p class="dim">最近 14 个日历日 · ${dateRange}</p>
       ${sartLatest >= 0 ? `
@@ -74,7 +97,7 @@ export function renderTrends(root: HTMLElement): void {
       : '<p class="dim chart-empty">最近 14 天还没有日常测量记录。基线仅作参照；不测量也能继续训练。</p>'}
     </section>
 
-    <section class="card" id="trend-level" aria-label="专注阶梯档位轨迹">
+    <section class="chart-card" id="trend-level" aria-label="专注阶梯档位轨迹">
       <b>专注阶梯档位轨迹</b>
       <p class="dim">最近 14 个日历日 · ${dateRange}</p>
       ${levelLatest >= 0 ? `
@@ -87,8 +110,9 @@ export function renderTrends(root: HTMLElement): void {
       : '<p class="dim chart-empty">最近 14 天还没有完成的专注训练。提前结束不算完成，也不会清零已有记录。</p>'}
     </section>
 
-    <div class="card">
-      <b>练习与记录</b>
+    </details>
+    <details class="setting-group" id="practice-detail"><summary>心情与失手记录</summary>
+    <div class="chart-card">
       <ul class="dim" style="margin:6px 0 0; padding-left:18px">
         <li>近 7 天完成率：<b>${completion}%</b></li>
         <li>近 7 天情绪粒度：<b>${granularity}</b> 个不同的词</li>
@@ -121,8 +145,9 @@ export function renderTrends(root: HTMLElement): void {
       <div style="margin-top:4px">${renderSparkline(lapseCounts, { gradId: 'g-lapses', label: '每日失手次数' })}</div>
       <p class="dim">上：完成的专注块；下：失手次数。允许波动——中断不清零。</p>
     </div>
+    </details>
   `;
-
+  root.querySelector('#first-focus')?.addEventListener('click', () => showTab('today'));
   root.querySelector('#baseline')?.addEventListener('click', () => renderBaseline(root, () => showTab('trends')));
   root.querySelector('#tr-sart')!.addEventListener('click', () => {
     root.innerHTML = '';

@@ -1,8 +1,9 @@
+import { guardFocus, pinButton } from './focus-guard';
 // 专注阶梯训练流程（PRODUCT-SPEC §3.1）
 // 引导模式 = 冥想式持续注意（呼吸锚定）；实战模式 = 真实学习任务计时。
 // 中途退出仅记 abandoned，永不清零（总结论 C7）。
 
-import { LADDER_LEVELS, COMPLETIONS_TO_ADVANCE, canAdvance, recommendNext, summarizeSessions } from '../core/ladder';
+import { LADDER_LEVELS, COMPLETIONS_TO_ADVANCE, canAdvance, summarizeSessions } from '../core/ladder';
 import type { LadderMode, LadderSession } from '../core/types';
 import { getState, commit, uid } from './store-binding';
 import { createBreathGuide, BREATH_PHASE_LABELS } from './breath-guide';
@@ -25,17 +26,16 @@ function renderLevelSelect(root: HTMLElement, done: () => void): void {
   const atLevel = summarizeSessions(
     s.ladderSessions.filter(x => x.level === current && x.status === 'completed'),
   ).completed;
-  const rec = recommendNext(current, atLevel);
+
 
   root.innerHTML = `
     <div class="card">
       <h2 style="margin:0 0 4px">专注阶梯</h2>
-      <p class="dim" style="margin:0 0 12px">每档完成 ${COMPLETIONS_TO_ADVANCE} 次，可自行选择更长的时间。</p>
+      <p class="dim" style="margin:0 0 12px">所有时长都可以直接选。</p>
       <div class="ladder-list">${LADDER_LEVELS.map((min, i) => {
         const lv = i + 1;
-        const unlocked = lv <= Math.max(current, rec);
         const isCurrent = lv === current;
-        return `<button class="level-btn${isCurrent ? ' current' : ''}" data-level="${lv}" ${unlocked ? '' : 'disabled'}>
+        return `<button class="level-btn${isCurrent ? ' current' : ''}" data-level="${lv}">
           第 ${lv} 档 · ${min} 分钟${isCurrent ? ' · 当前' : ''}
         </button>`;
       }).join('')}</div>
@@ -56,9 +56,9 @@ function renderModeSelect(root: HTMLElement, level: number, done: () => void): v
       <h2 style="margin:0 0 8px">第 ${level} 档 · ${LADDER_LEVELS[level - 1]} 分钟</h2>
       <p class="dim" style="margin:0 0 12px">两种模式都可以积累完成次数：</p>
       <button id="mode-guided" class="mode-btn">引导模式 · 呼吸锚定</button>
-      <p class="dim" style="margin:4px 0 12px">跟随呼吸节律练习"走神了就轻轻拉回来"。切屏或锁屏时暂停，回来后继续。</p>
+      <p class="dim" style="margin:4px 0 12px">跟随呼吸；离开应用会暂停。</p>
       <button id="mode-real" class="mode-btn">实战模式 · 真实任务</button>
-      <p class="dim" style="margin:4px 0 12px">切屏或锁屏后继续计时，可能不会响铃。关闭、刷新或被系统回收后计时中断。</p>
+      <p class="dim" style="margin:4px 0 12px">完成手边的任务；离开应用会暂停。</p>
       <button class="secondary" id="back">返回档位</button>
     </div>`;
 
@@ -86,23 +86,32 @@ function renderTaskInput(root: HTMLElement, level: number, done: () => void): vo
   root.querySelector('#back')!.addEventListener('click', () => renderModeSelect(root, level, done));
 }
 
-export function startSession(root: HTMLElement, level: number, mode: LadderMode, done: () => void, taskNote?: string): void {
+export function startSession(root: HTMLElement, level: number, mode: LadderMode, done: () => void, taskNote?: string, customMinutes?: number): void {
   if (mode === 'guided') ensureCtx();
-  const plannedSec = LADDER_LEVELS[level - 1]! * 60;
+  const plannedSec = (customMinutes ?? LADDER_LEVELS[level - 1]!) * 60;
   const startedAt = Date.now();
-  const clock = createTrainingClock(mode);
-  clock.setVisible(!document.hidden);
+  const clock = createTrainingClock();
+  let paused = document.hidden;
+  clock.setVisible(!paused);
   let finished = false;
   let realTimer: ReturnType<typeof setInterval> | null = null;
 
   root.innerHTML = `
     <div class="train-fullscreen">
       ${mode === 'guided' ? '<div class="breath-circle" id="breath-circle"></div>' : ''}
-      <div class="train-timer" id="timer">${LADDER_LEVELS[level - 1]}:00</div>
+      <div class="train-timer" id="timer">${Math.floor(plannedSec / 60)}:${String(plannedSec % 60).padStart(2, '0')}</div>
       ${mode === 'guided' ? '<div class="phase-label" id="phase-label"></div>' : ''}
       ${mode === 'real' ? `<div class="dim" id="task-show">${escapeHtml(taskNote ?? '')}</div>` : ''}
-      <p class="dim" id="train-hint">${mode === 'guided' ? '跟随呼吸。走神了，知道了，轻轻回来。切屏或锁屏时暂停。' : '锁屏继续计时，可能不会响铃。回来查看结果。'}</p>
+      <p class="dim" id="train-hint">${mode === 'guided' ? '跟随呼吸，走神了再轻轻回来。' : '一次只做眼前这件事。'}</p>
+      ${pinButton}
       <button class="secondary" id="quit">提前结束</button>
+      <div class="resume-panel" id="resume-panel" ${paused ? '' : 'hidden'} role="status" aria-live="polite">
+        <span class="resume-mark" aria-hidden="true">Ⅱ</span>
+        <h2>刚才离开了一会儿</h2>
+        <p>计时已暂停。把手机放一边，再继续这一小段。</p>
+        <button id="resume-session">回到专注</button>
+        <button class="secondary" id="leave-session">提前结束</button>
+      </div>
     </div>`;
 
   const timerEl = root.querySelector<HTMLElement>('#timer')!;
@@ -129,25 +138,32 @@ export function startSession(root: HTMLElement, level: number, mode: LadderMode,
   ) : null;
 
   function updateTimer(): void {
-    if (finished || document.hidden) return;
+    if (finished || document.hidden || paused) return;
     const remain = Math.max(0, plannedSec - Math.floor(clock.elapsedSec()));
     if (remain === 0) { finish(true); return; }
     timerEl.textContent = `${Math.floor(remain / 60)}:${String(remain % 60).padStart(2, '0')}`;
   }
 
-  // 实战的截止时间独立于回调频率；引导仅累计前台时间。
-  const onVis = (): void => {
-    if (finished) return;
-    clock.setVisible(!document.hidden);
-    if (document.hidden) {
-      guide?.pause();
-    } else {
-      updateTimer();
-      if (!finished) guide?.resume();
-    }
+  root.querySelector('#leave-session')!.addEventListener('click', () => root.querySelector<HTMLButtonElement>('#quit')!.click());
+  const panel = root.querySelector<HTMLElement>('#resume-panel')!;
+  const resume = root.querySelector<HTMLButtonElement>('#resume-session')!;
+  const pause = (): void => {
+    if (finished || paused) return;
+    if (clock.elapsedSec() >= plannedSec) { finish(true); return; }
+    paused = true;
+    clock.setVisible(false);
+    guide?.pause();
+    panel.hidden = false;
   };
-  document.addEventListener('visibilitychange', onVis);
-  window.addEventListener('pageshow', onVis);
+  const release = guardFocus(root, pause);
+  resume.addEventListener('click', () => {
+    if (finished || document.hidden) return;
+    paused = false;
+    panel.hidden = true;
+    clock.setVisible(true);
+    guide?.resume();
+    updateTimer();
+  });
 
   if (guide != null) {
     guide.start();
@@ -169,8 +185,7 @@ export function startSession(root: HTMLElement, level: number, mode: LadderMode,
     finished = true;
     guide?.stop();
     if (realTimer != null) clearInterval(realTimer);
-    document.removeEventListener('visibilitychange', onVis);
-    window.removeEventListener('pageshow', onVis);
+    release();
     const actualSec = completed ? plannedSec : Math.min(plannedSec, Math.floor(clock.elapsedSec()));
     const session: LadderSession = {
       id: uid(),
@@ -181,7 +196,7 @@ export function startSession(root: HTMLElement, level: number, mode: LadderMode,
       status: completed ? 'completed' : 'abandoned',
       taskNote,
       startedAt,
-      endedAt: mode === 'real' && completed ? startedAt + plannedSec * 1000 : Date.now(),
+      endedAt: Date.now(),
     };
     // 会话立即落库（评分后补更新）——即使闭合仪式期间用户切走，完成的训练也不丢失
     const stage = effectiveStage(

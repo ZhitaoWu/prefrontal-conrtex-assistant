@@ -1,4 +1,4 @@
-import { LADDER_LEVELS, COMPLETIONS_TO_ADVANCE, recommendNext } from '../core/ladder';
+import { LADDER_LEVELS } from '../core/ladder';
 import { isEveningNow } from '../core/bedtime';
 import { dayKey, nightKey } from '../core/dates';
 import { getState, todayKey } from './store-binding';
@@ -21,11 +21,10 @@ export function refreshToday(root: HTMLElement): void {
 export function renderToday(root: HTMLElement): void {
   const s = getState();
   const now = new Date();
-  let level = s.profile.ladderLevel;
-  const count = s.ladderSessions.filter(x => x.level === level && x.status === 'completed').length;
-  const unlocked = recommendNext(level, count);
   const today = todayKey();
-  const minutes = LADDER_LEVELS[level - 1]!;
+  const saved = Number(localStorage.getItem('focusladder:minutes'));
+  let minutes = Number.isInteger(saved) && saved > 0 && saved <= 120 ? saved : Number(LADDER_LEVELS[s.profile.ladderLevel - 1]);
+  const presets = [2, 5, 10, 25, 45];
   const evening = isEveningNow(now);
   const completed = s.ladderSessions.filter(x => x.status === 'completed' && dayKey(x.startedAt) === today);
   const total = completed.reduce((sum, x) => sum + x.actualSec, 0);
@@ -39,31 +38,33 @@ export function renderToday(root: HTMLElement): void {
   const done = (): void => { window.scrollTo(0, 0); renderToday(root); };
   root.innerHTML = `
     <section class="today-primary ${evening ? 'night' : ''}" id="today-primary" data-period="${period(now)}" aria-label="今日训练">
-      <div class="landscape" aria-hidden="true">
-        <svg viewBox="0 0 360 132" fill="currentColor">
-          <circle cx="193" cy="62" r="47" opacity=".09"/><circle cx="193" cy="62" r="34" opacity=".18"/>
-          ${evening ? '<path fill="#ffe6ae" d="M197 41a22 22 0 1 0 17 33 23 23 0 0 1-17-33"/>' : '<circle cx="193" cy="62" r="23" fill="#f4b67c"/>'}
-          <path opacity=".22" d="M0 101Q44 92 90 69T180 75T270 74T360 76V132H0Z"/>
-          <path opacity=".38" d="M0 81Q37 61 99 84T218 91T360 69V132H0Z"/>
-          <path opacity=".72" d="M0 80C100 124 173 115 236 97S312 71 360 94V132H0Z"/>
+      <div class="today-art"><div class="home-kicker">${now.getMonth()+1} 月 ${now.getDate()} 日 · 周${'日一二三四五六'[now.getDay()]}</div>
+      <h1>${title}</h1>
+      <div class="vista" aria-hidden="true">
+        <svg viewBox="0 0 360 128" preserveAspectRatio="none">
+          <defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#81aeba"/><stop offset="1" stop-color="#e6c6a1"/></linearGradient></defs>
+          <circle cx="264" cy="52" r="40" fill="#ffd59b" opacity=".1"/><circle cx="264" cy="52" r="27" fill="#ffd59b" opacity=".14"/>
+          ${evening ? '<path fill="#ffdfac" d="M267 34a18 18 0 1 0 14 29 20 20 0 0 1-14-29"/>' : '<circle cx="264" cy="52" r="18" fill="#ffce90"/>'}
+          <path fill="url(#mist)" d="M0 94 60 74 85 81 160 55 193 71 266 63 360 69V128H0Z"/>
+          <path fill="#58818c" d="M0 62 37 74 65 70 89 79 120 77 163 89 192 82 245 75 295 57 322 62 360 44V128H0Z"/>
+          <path fill="#345a68" d="M0 45 45 65 80 67 124 86 165 91 217 98 273 85 323 73 360 76V128H0Z"/>
+          <path fill="#183444" d="M0 87Q54 73 119 98T256 100L360 76V128H0Z"/>
+          <path stroke="#ffdfad" stroke-width="1.7" fill="none" opacity=".85" d="M113 129Q116 117 180 114T203 103Q183 101 235 96"/>
+          <path stroke="#ffe0b0" stroke-linecap="round" stroke-width="1.3" fill="none" d="M191 34q5-1 7 3 2-5 7-5m6-11q4-1 6 2 2-4 5-4"/>
         </svg>
       </div>
-      <h1>${title}</h1>
-      ${evening ? '<button id="t-bedtime">进入睡前模式</button>' : ''}
-      ${completed.length && !evening ? '<p class="dim">可以休息了，记录已保存在本机。</p>' : ''}
-      <div class="launch">
-        ${!again ? `<input id="task-input" enterkeyhint="go" aria-label="这次做什么" placeholder="比如，读两页书（可不填）" value="${escapeHtml(plan ?? '')}" />` : ''}
-        <button id="t-train" ${again ? 'class="secondary"' : ''}>${action} ${minutes} 分钟</button>
-        <p class="dim">锁屏继续计时，关闭应用会中断。</p>
-        <div class="launch-options">
-          <button id="quick-breathe">跟着呼吸</button>
-          <button id="change-time" aria-expanded="false" aria-controls="durations">${unlocked === 1 ? '时长说明' : '调整时长'}</button>
-        </div>
-        <div id="durations" hidden>
-          ${unlocked > 1 ? LADDER_LEVELS.slice(0, unlocked).map((min, i) =>
-            `<button class="secondary" data-level="${i+1}" aria-pressed="${level === i+1}">${min} 分钟</button>`).join('') : ''}
-          ${unlocked < LADDER_LEVELS.length && unlocked === level ? `<p class="dim">再完成 ${COMPLETIONS_TO_ADVANCE - count} 次 ${minutes} 分钟，就可以选 ${LADDER_LEVELS[level]} 分钟。</p>` : ''}
-        </div>
+      </div>
+      <div class="duration-picker">
+        <div class="duration-readout"><label for="minute-range" class="duration-title">专注时长</label><strong><output for="minute-range" id="minute-count">${minutes}</output> <small>分钟</small></strong></div>
+        <input type="range" id="minute-range" min="1" max="120" value="${minutes}" style="--progress:${(minutes-1)/119*100}%"/>
+        <div class="duration-presets">${presets.map(m => `<button data-minutes="${m}" aria-pressed="${m === minutes}">${m} 分</button>`).join('')}</div>
+      </div>
+      <input id="task-input" enterkeyhint="go" aria-label="这次做什么" placeholder="这次想做什么？（选填）" value="${escapeHtml(plan ?? '')}" />
+      <button id="t-train" ${again ? 'class="secondary"' : ''}>${action} ${minutes} 分钟</button>
+      <p class="home-hint">切出应用或锁屏，计时暂停</p>
+      <div class="launch-options">
+        <button id="quick-breathe">跟着呼吸</button>
+        ${evening ? '<button id="t-bedtime">睡前模式</button>' : ''}
       </div>
     </section>
     ${shouldShowUsageCard(getTodayUsageSec()) ? '<p class="dim closing">用了一阵子了，让眼睛休息一下吧。</p>' : ''}
@@ -73,7 +74,22 @@ export function renderToday(root: HTMLElement): void {
     </details>` : ''}`;
 
   const task = root.querySelector<HTMLInputElement>('#task-input');
-  const start = (): void => startSession(root, level, 'real', done, task?.value.trim() || '专注任务');
+  const range = root.querySelector<HTMLInputElement>('#minute-range')!;
+  const choices = root.querySelectorAll<HTMLButtonElement>('[data-minutes]');
+  function select(value: number): void {
+    minutes = value;
+    range.value = String(minutes);
+    range.style.setProperty('--progress', (minutes-1)/119*100 + '%');
+    range.setAttribute('aria-valuetext', minutes + ' 分钟');
+    root.querySelector('#minute-count')!.textContent = String(minutes);
+    root.querySelector('#t-train')!.textContent = action + ' ' + minutes + ' 分钟';
+    choices.forEach(btn => btn.setAttribute('aria-pressed', String(Number(btn.dataset.minutes) === minutes)));
+    localStorage.setItem('focusladder:minutes', String(minutes));
+  }
+  range.addEventListener('input', () => select(range.valueAsNumber));
+  choices.forEach(btn => btn.addEventListener('click', () => select(Number(btn.dataset.minutes))));
+  const level = (): number => Math.max(1, LADDER_LEVELS.filter(m => m <= minutes).length);
+  const start = (): void => startSession(root, level(), 'real', done, task?.value.trim() || '专注任务', minutes);
   task?.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
@@ -81,21 +97,6 @@ export function renderToday(root: HTMLElement): void {
     }
   });
   root.querySelector('#t-train')!.addEventListener('click', start);
-  root.querySelector('#quick-breathe')!.addEventListener('click', () => startSession(root, level, 'guided', done));
-  const change = root.querySelector<HTMLButtonElement>('#change-time')!;
-  const choices = root.querySelector<HTMLElement>('#durations')!;
-  change.addEventListener('click', () => {
-    choices.hidden = !choices.hidden;
-    change.setAttribute('aria-expanded', String(!choices.hidden));
-    if (!choices.hidden) choices.scrollIntoView({ block: 'nearest' });
-  });
-  const options = choices.querySelectorAll<HTMLButtonElement>('[data-level]');
-  options.forEach(btn => btn.addEventListener('click', () => {
-    level = Number(btn.dataset.level);
-    options.forEach(option => option.setAttribute('aria-pressed', String(option === btn)));
-    root.querySelector('#t-train')!.textContent = action + ' ' + LADDER_LEVELS[level - 1] + ' 分钟';
-    change.click();
-    change.focus();
-  }));
+  root.querySelector('#quick-breathe')!.addEventListener('click', () => startSession(root, level(), 'guided', done, undefined, minutes));
   root.querySelector('#t-bedtime')?.addEventListener('click', () => renderBedtime(root, done));
 }

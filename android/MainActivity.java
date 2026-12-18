@@ -1,6 +1,7 @@
 package app.focusladder.offline;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Insets;
@@ -29,6 +30,7 @@ public final class MainActivity extends Activity {
     private WebView page;
     private ValueCallback<Uri[]> pendingOpen;
     private String pendingSave;
+    private boolean training, requestedPin;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -68,6 +70,7 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
+        page.addJavascriptInterface(new FocusControls(), "FocusControls");
         page.addJavascriptInterface(new BackupFiles(), "FocusLadderFiles");
         // A stable origin for localStorage. All HTML, styling and scripts are in this asset.
         try (InputStream input = getAssets().open("index.html")) {
@@ -96,6 +99,46 @@ public final class MainActivity extends Activity {
             notifyUser("无法打开系统文件选择器。");
             return false;
         }
+    }
+
+    // Only the user can approve screen pinning in Android's system prompt.
+    public final class FocusControls {
+        @JavascriptInterface public void active(boolean value) {
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                training = value;
+                page.setKeepScreenOn(value);
+                if (!value && requestedPin) {
+                    requestedPin = false;
+                    if (pinned()) {
+                        try { stopLockTask(); }
+                        catch (RuntimeException error) { notifyUser("请按系统提示手动解除固定"); }
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface public boolean pinned() {
+            return getSystemService(ActivityManager.class).getLockTaskModeState()
+                == ActivityManager.LOCK_TASK_MODE_PINNED;
+        }
+
+        @JavascriptInterface public void requestPin() {
+            runOnUiThread(() -> {
+                if (!training || !hasWindowFocus() || pinned()) return;
+                try {
+                    startLockTask();
+                    requestedPin = true;
+                } catch (RuntimeException error) {
+                    notifyUser("请在系统安全设置中开启应用固定");
+                }
+            });
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (training) page.evaluateJavascript("document.querySelector('#surf-quit, #quit').click()", null);
+        else super.onBackPressed();
     }
 
     public final class BackupFiles {
@@ -150,13 +193,17 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (page != null) page.evaluateJavascript("window.dispatchEvent(new Event('focusladder:pause'))", null);
         page.onPause();
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        page.onResume();
+        if (page != null) {
+            page.onResume();
+            page.evaluateJavascript("window.dispatchEvent(new Event('focusladder:resume'))", null);
+        }
     }
 
     @Override protected void onDestroy() {

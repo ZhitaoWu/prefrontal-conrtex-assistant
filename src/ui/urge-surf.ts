@@ -1,3 +1,4 @@
+import { guardFocus, pinButton } from './focus-guard';
 // 冲动冲浪（全局入口："我现在就想刷"）——总结论 C6：在提示与行为之间插入觉察间隙
 // One Sec 式干预的产品化：不是禁止刷，是恢复选择权。90 秒呼吸 + 冲动升降觉察。
 
@@ -26,7 +27,7 @@ export function openUrgeSurf(): void {
   overlay.setAttribute('aria-label', '冲动冲浪练习');
   overlay.innerHTML = `
     <div class="card urge-card">
-      <p>冲动来了。先别动——它像浪，会升起，也会落下去。</p>
+      <p>先停 90 秒</p>
       <p class="dim">此刻的冲动有多强（0-10）？</p>
       <div class="rating-row">
         ${[2, 4, 6, 8, 10].map(v => `<button class="rate-btn secondary" data-v="${v}">${v}</button>`).join('')}
@@ -71,11 +72,13 @@ export function openUrgeSurf(): void {
 function startSurf(overlay: HTMLElement, before: number, close: () => void): void {
   ensureCtx();
   overlay.innerHTML = `
-    <div class="card urge-card">
+    <div class="card urge-card surf-session">
       <div class="breath-circle small" id="surf-circle"></div>
       <div class="train-timer" id="surf-timer">90</div>
       <div class="phase-label urge" id="surf-phase"></div>
-      <p class="dim">跟着呼吸。看着那股冲动——它现在在哪里？有多强？只是看着。</p>
+      <p class="dim" id="surf-hint">跟着呼吸，先不碰手机。</p>
+      <button id="surf-resume" hidden>继续呼吸</button>
+      ${pinButton}
       <button class="secondary" id="surf-quit" style="margin-top:10px">结束</button>
     </div>`;
 
@@ -98,19 +101,38 @@ function startSurf(overlay: HTMLElement, before: number, close: () => void): voi
       const remain = 90 - elapsed;
       timerEl.textContent = String(Math.max(remain, 0));
       if (remain <= 0) {
-        guide.stop();
-        activeGuide = null;
+        stop();
         finish(overlay, before, close);
       }
     },
   );
-  activeGuide = guide;
+  const resume = overlay.querySelector<HTMLButtonElement>('#surf-resume')!;
+  const hint = overlay.querySelector<HTMLElement>('#surf-hint')!;
+  const release = guardFocus(overlay, () => {
+    guide.pause();
+    resume.hidden = false;
+    phaseLabel.textContent = '已暂停';
+    hint.textContent = '离开时不计时，准备好再继续。';
+    resume.focus();
+  });
+  resume.addEventListener('click', () => {
+    if (document.hidden) return;
+    resume.hidden = true;
+    hint.textContent = '跟着呼吸，先不碰手机。';
+    phaseLabel.textContent = '';
+    guide.resume();
+  });
+  function stop(): void {
+    guide.stop();
+    release();
+    activeGuide = null;
+  }
+  activeGuide = { stop };
   guide.start();
 
   // 提前结束：同样完成后测（冲动可能已经变化），记录真实结果
   overlay.querySelector('#surf-quit')!.addEventListener('click', () => {
-    guide.stop();
-    activeGuide = null;
+    stop();
     finish(overlay, before, close);
   });
   overlay.querySelector<HTMLButtonElement>('#surf-quit')!.focus();
@@ -119,11 +141,11 @@ function startSurf(overlay: HTMLElement, before: number, close: () => void): voi
 function finish(overlay: HTMLElement, before: number, close: () => void): void {
   overlay.innerHTML = `
     <div class="card urge-card">
-      <p>浪头过去了。现在的冲动（0-10）？</p>
+      <p>现在的冲动有多强（0–10）？</p>
       <div class="rating-row">
         ${[0, 2, 4, 6, 8, 10].map(v => `<button class="rate-btn secondary" data-v="${v}">${v}</button>`).join('')}
       </div>
-      <p class="dim" style="margin-top:8px">无论数字是多少——你刚刚在冲动和行动之间放进去了一个选择。这就是要练的。</p>
+      <p class="dim" style="margin-top:8px">如实记录就好。</p>
     </div>`;
   overlay.querySelectorAll<HTMLButtonElement>('.rate-btn').forEach(b => {
     b.addEventListener('click', () => {

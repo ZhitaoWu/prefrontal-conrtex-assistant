@@ -62,9 +62,8 @@ test('首页按需展开所有激活计划，常用入口直接进入对应流�
   await page.getByText(/今日计划/).click();
   await expect(page.getByText('当我焦躁，先呼吸。')).toBeVisible();
   await expect(page.getByText('当我睡前，放下手机。')).toBeVisible();
-  await page.locator('#change-time').click();
-  await expect(page.locator('#durations')).toContainText('再完成 5 次');
-  await expect(page.locator('#durations button')).toHaveCount(0);
+  await page.locator('[data-minutes="45"]').click();
+  await expect(page.locator('#t-train')).toContainText('45 分钟');
   await page.getByRole('button', { name: '今日', exact: true }).click();
   await page.locator('[data-tab=train]').click();
   await page.locator('#t-sart').click();
@@ -150,6 +149,7 @@ test('小屏趋势图适应卡片宽度，冲动升高时反馈如实呈现', as
   await page.setViewportSize({ width: 320, height: 740 });
   await seed(page, { urgeSurfs: [{ ts: Date.now(), urgeBefore: 2, urgeAfter: 6 }] });
   await page.getByRole('button', { name: '趋势', exact: true }).click();
+  await page.locator('#practice-detail > summary').click();
   await expect(page.getByText(/冲动强度平均升高了 4\.0 分/)).toBeVisible();
   await expect(page.getByText('浪会落下去——这是你自己的数据在说话，不是安慰。')).toHaveCount(0);
   const widths = await page.evaluate(() => ({
@@ -163,6 +163,7 @@ test('小屏趋势图适应卡片宽度，冲动升高时反馈如实呈现', as
   await page.screenshot({ path: test.info().outputPath('trends-320.png'), fullPage: true });
   await page.getByRole('button', { name: '我的', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(widths.viewport);
+  await page.locator('#cues > summary').click();
   await expect(page.locator('#cue-add')).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath('mine-320.png'), fullPage: true });
 });
@@ -194,6 +195,7 @@ test('旧版占位基线不显示为真实零分', async ({ page }) => {
     selfRatings: { focus: 3, emotion: 3, learning: 3 }, at: 0,
   } }, sart: [{ date: Date.now(), commissionErrors: 1, omissions: 2, goRtMs: 400, rtVariabilityMs: 40, score: 87 }] });
   await page.getByRole('button', { name: '趋势', exact: true }).click();
+  await page.locator('#trend-detail > summary').click();
   await expect(page.getByText('状态分趋势')).toBeVisible();
   await expect(page.getByText('（基线 0）')).toHaveCount(0);
 });

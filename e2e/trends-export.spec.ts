@@ -38,6 +38,8 @@ test('趋势、失手记录与数据导出', async ({ page }) => {
 
   // 趋势页：指标与 sparkline
   await page.getByRole('button', { name: '趋势', exact: true }).click();
+  await page.locator('#trend-detail > summary').click();
+  await page.locator('#practice-detail > summary').click();
   await expect(page.getByText('状态分趋势')).toBeVisible();
   await expect(page.getByText('专注阶梯档位轨迹')).toBeVisible();
   await expect(page.getByText(/失手后 24 小时内重启训练：/)).toBeVisible();
@@ -45,6 +47,8 @@ test('趋势、失手记录与数据导出', async ({ page }) => {
 
   // 我的：失手记录一条 + 导出 JSON
   await page.getByRole('button', { name: '我的', exact: true }).click();
+  await page.locator('#lapse-card > summary').click();
+  await page.locator('#backup > summary').click();
   await expect(page.getByText(/最近 1 条/)).toBeVisible();
 
   const downloadPromise = page.waitForEvent('download');

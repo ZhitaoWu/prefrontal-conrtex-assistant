@@ -1,4 +1,5 @@
-﻿// 我的：线索库 / if-then / 环境审计 / 行为契约 / 失手记录 / 数据导出 / 外观 / 科学依据
+import { icon, type IconName } from './icons';
+// 我的：线索库 / if-then / 环境审计 / 行为契约 / 失手记录 / 数据导出 / 外观 / 科学依据
 // 渲染纪律：表单绑定一次于 renderMine；列表操作只局部刷新对应容器（不整页重渲，不丢焦点/草稿）
 import { getState, commit, uid } from './store-binding';
 import { IFTHEN_TEMPLATES } from '../core/seed';
@@ -23,18 +24,19 @@ const TRIGGERS: { id: LapseTrigger; label: string }[] = [
 export function renderMine(root: HTMLElement): void {
   const s = getState();
 
+  const group = (id: string, name: IconName, label: string): string =>
+    `<details class="setting-group" id="${id}"><summary><span class="action-icon">${icon(name)}</span>${label}</summary><div class="setting-body">`;
   root.innerHTML = `
-    <div class="card">
-      <b>冲动刹车线索</b> · 保留 4–10 个
+    <div class="mine-lead"><h1>我的</h1></div>
+    ${group('cues', 'brake', '冲动刹车线索')}
+      <small>保留 4–10 个</small>
       <div id="cue-list" style="margin:8px 0"></div>
       <div style="display:flex; gap:6px">
         <input id="cue-input" placeholder="添加你最常刷的 App/游戏" style="flex:1"/>
         <button id="cue-add">添加</button>
       </div>
-    </div>
-
-    <div class="card">
-      <b>行动计划</b> · 当……我就……
+    </div></details>
+    ${group('plans', 'plan', '行动计划')}
       <div id="plan-list" style="margin:8px 0"></div>
       <details>
         <summary class="dim">从模板创建</summary>
@@ -48,30 +50,23 @@ export function renderMine(root: HTMLElement): void {
           <button id="it-add" style="margin-top:6px">创建</button>
         </div>
       </details>
-    </div>
-
-    <details class="card">
-      <summary>环境清单 · <span id="audit-count"></span></summary>
+    </div></details>
+    ${group('audit', 'focus', '环境清单 <span id="audit-count"></span>')}
       <div id="audit-list" style="margin-top:8px"></div>
-    </details>
-
-    <div class="card">
-      <b>写给自己的一句话</b>
+    </div></details>
+    ${group('contract', 'note', '写给自己的一句话')}
       <textarea id="contract-text" rows="2" style="width:100%">${escapeHtml(s.contract?.text ?? '')}</textarea>
       <select id="contract-intensity" style="margin-top:6px">
         <option value="record">仅记录</option>
         <option value="daily">每日提醒（在今日页展示）</option>
       </select>
       <button id="contract-save" style="margin-top:6px">保存</button>
-    </div>
-
-    <div class="card" id="lapse-card">
-      <b>失手记录</b>
+    </div></details>
+    ${group('lapse-card', 'heart', '失手记录')}
       <div id="lapse-body" style="margin:8px 0"></div>
-    </div>
-
-    <div class="card">
-      <b>数据</b> · 100% 本机存储
+    </div></details>
+    <h2 class="section-label">偏好与数据</h2>
+    ${group('backup', 'data', '备份与恢复')}
       <p class="dim" style="margin:6px 0">${import.meta.env.MODE === 'android'
         ? '记录只保存在本机应用内。卸载或清除应用数据会删除记录，想保留请先导出到本机文件夹。'
         : '你的所有记录只存在这台设备的浏览器里。'}</p>
@@ -79,31 +74,23 @@ export function renderMine(root: HTMLElement): void {
       <button class="secondary" id="import-btn" style="margin-left:8px">导入备份</button>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none"/>
       <p class="dim" id="import-result" style="margin:6px 0 0"></p>
-    </div>
-
-    <div class="card">
-      <b>外观</b>
+    </div></details>
+    ${group('prefs', 'settings', '外观与声音')}
+      <label for="theme-select">外观</label>
       <select id="theme-select" style="margin-top:6px">
         <option value="">跟随系统</option>
         <option value="light">浅色</option>
         <option value="dark">深色</option>
       </select>
-    </div>
-
-    <div class="card">
-      <b>完成反馈</b>
+    <br/><label for="feedback-select">完成反馈</label>
       <select id="feedback-select" style="margin-top:6px">
         <option value="">跟随使用进度</option>
         <option value="rich">丰富（始终有完成音）</option>
         <option value="fading">渐弱</option>
         <option value="quiet">安静</option>
       </select>
-    </div>
-
-    <div class="card">
-      <b>科学与边界</b>
-      <button class="secondary" id="science-btn" style="margin-top:6px">查看依据与免责声明</button>
-    </div>
+    </div></details>
+    <button class="secondary" id="science-btn" aria-label="查看依据与免责声明">科学与边界</button>
   `;
 
   renderCueList(root);
@@ -179,6 +166,7 @@ export function renderMine(root: HTMLElement): void {
     const file = input.files?.[0];
     input.value = '';
     if (file == null) return;
+    root.querySelector<HTMLDetailsElement>('#backup')!.open = true;
     importResult.textContent = '';
     void file.text().then(text => {
       const restored = importJson(text);

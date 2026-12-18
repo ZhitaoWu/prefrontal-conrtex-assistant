@@ -35,7 +35,9 @@ try {
   await first.locator('#quit').click();
   await first.locator('#finish').click();
   await first.locator('[data-tab=mine]').click();
+  await first.locator('#backup > summary').click();
   await expect(first.getByText(/卸载或清除应用数据/)).toBeVisible();
+  await first.locator('#contract > summary').click();
   await first.locator('#contract-text').fill('读两页书');
   await first.locator('#contract-save').click();
   await first.close();
@@ -43,8 +45,10 @@ try {
   const page = await context.newPage();
   await page.goto(origin);
   await page.locator('[data-tab=mine]').click();
+  await page.locator('#contract > summary').click();
   const contract = page.locator('#contract-text');
   await expect(contract).toHaveValue('读两页书');
+  await page.locator('#backup > summary').click();
   await page.locator('#export-btn').click();
   const { name, contents } = await page.evaluate(() => window.backup);
   expect(name).toMatch(/^focusladder-backup-.*\.json$/);

@@ -7,6 +7,7 @@ import { mountUrgeSurfButton } from './urge-surf';
 import { getState, commit } from './store-binding';
 import { renderLadder } from './ladder';
 import { downloadBackup } from './backup';
+import { icon } from './icons';
 
 export type TabId = 'today' | 'train' | 'trends' | 'mine';
 
@@ -76,13 +77,13 @@ export function mountApp(root: HTMLElement): void {
   bar.className = 'tabbar';
   for (const t of TABS) {
     const btn = document.createElement('button');
-    btn.textContent = t.label;
+    btn.innerHTML = icon(t.id) + '<span>' + t.label + '</span>';
     btn.dataset.tab = t.id;
     btn.setAttribute('aria-current', t.id === currentTab ? 'page' : 'false');
     btn.addEventListener('click', () => switchTab(t.id));
     bar.appendChild(btn);
   }
-  header.innerHTML = '<strong><i aria-hidden="true"></i>专注阶梯</strong>';
+  header.innerHTML = '<strong><span class="brand-mark" aria-hidden="true">' + icon('brand') + '</span>专注阶梯</strong>';
   bar.setAttribute('aria-label', '主导航');
   root.appendChild(bar);
   mountUrgeSurfButton(header);

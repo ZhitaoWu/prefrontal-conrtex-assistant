@@ -1,6 +1,6 @@
 # 专注阶梯（FocusLadder）
 
-[**下载最新版 Android APK**](https://github.com/ZhitaoWu/prefrontal-conrtex-assistant/releases/latest/download/FocusLadder.apk) · [更新记录和历史版本](https://github.com/ZhitaoWu/prefrontal-conrtex-assistant/releases) · [安装与备份说明](android/试用说明.txt)
+[**下载稳定版 Android APK**](https://github.com/ZhitaoWu/prefrontal-conrtex-assistant/releases/latest/download/FocusLadder.apk) · [v0.2.5 试用版](https://github.com/ZhitaoWu/prefrontal-conrtex-assistant/releases/tag/v0.2.5) · [更新记录和历史版本](https://github.com/ZhitaoWu/prefrontal-conrtex-assistant/releases) · [安装与备份说明](android/试用说明.txt)
 
 适用于 Android 8.0 及以上。打开下载的 `FocusLadder.apk` 即可安装。应用可离线使用，记录保存在本机。升级前建议先在“我的 → 备份与恢复”导出备份，直接覆盖安装，保留原应用数据。
 
@@ -22,7 +22,7 @@ npm install          # 安装开发依赖（vite / vitest / playwright）
 npm run dev          # 启动开发服务器 → http://localhost:5173
 ```
 
-首次直接进入“今日”，可一键开始 2 分钟专注，任务名选填。睡前写下的“明日一事”会在次日白天首次完成前预填。首页可自选 1–120 分钟并记忆。切应用、锁屏后暂停，回来手动继续。安卓专注和 90 秒呼吸期间可选系统「固定应用」。睡眠、运动和情绪练习在“工具”，自评在“趋势”，科学依据在“我的”。
+首次直接进入“今日”，可一键开始 2 分钟专注，任务名选填。睡前写下的“明日一事”会在次日白天首次完成前预填。首页可自选 1–120 分钟，支持逐分钟调整并记忆时长。同一天切换标签保留未开始的任务，点趋势图的柱子可回看当天记录。切应用、锁屏后暂停，回来手动继续。安卓专注和 90 秒呼吸期间可选系统「固定应用」。睡眠、运动和情绪练习在“工具”，自评在“趋势”，科学依据在“我的”。
 
 ## 测试
 

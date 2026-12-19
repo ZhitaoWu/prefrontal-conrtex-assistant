@@ -1,9 +1,10 @@
+import { heading, clockFace, setClock } from './practice';
 import { guardFocus, pinButton } from './focus-guard';
 // 专注阶梯训练流程（PRODUCT-SPEC §3.1）
 // 引导模式 = 冥想式持续注意（呼吸锚定）；实战模式 = 真实学习任务计时。
 // 中途退出仅记 abandoned，永不清零（总结论 C7）。
 
-import { LADDER_LEVELS, COMPLETIONS_TO_ADVANCE, canAdvance, summarizeSessions } from '../core/ladder';
+import { LADDER_LEVELS, canAdvance, summarizeSessions } from '../core/ladder';
 import type { LadderMode, LadderSession } from '../core/types';
 import { getState, commit, uid } from './store-binding';
 import { createBreathGuide, BREATH_PHASE_LABELS } from './breath-guide';
@@ -29,19 +30,20 @@ function renderLevelSelect(root: HTMLElement, done: () => void): void {
 
 
   root.innerHTML = `
-    <div class="card">
-      <h2 style="margin:0 0 4px">专注阶梯</h2>
-      <p class="dim" style="margin:0 0 12px">所有时长都可以直接选。</p>
+    <div class="card practice">
+      ${heading('focus', '专注阶梯', '选择这次想专注的时间')}
       <div class="ladder-list">${LADDER_LEVELS.map((min, i) => {
         const lv = i + 1;
         const isCurrent = lv === current;
-        return `<button class="level-btn${isCurrent ? ' current' : ''}" data-level="${lv}">
-          第 ${lv} 档 · ${min} 分钟${isCurrent ? ' · 当前' : ''}
+        return `<button class="level-btn${isCurrent ? ' current' : ''}" data-level="${lv}" aria-label="第 ${lv} 档 · ${min} 分钟${isCurrent ? ' · 当前' : ''}">
+          <span>第 ${lv} 档</span><b>${min} 分钟</b>
         </button>`;
       }).join('')}</div>
-      ${atLevel > 0 ? `<p class="dim">当前档已完成 ${atLevel}/${COMPLETIONS_TO_ADVANCE} 次${canAdvance(atLevel) ? ' —— 可以升档了（你的选择，不强制）' : ''}</p>` : ''}
+      <p class="dim">当前档位 · ${LADDER_LEVELS[current - 1]} 分钟档${atLevel ? '，已完成 ' + atLevel + ' 次' : ''}${canAdvance(atLevel) && current < LADDER_LEVELS.length ? '，可以试试下一档' : ''}</p>
+      <button class="secondary" id="back" data-back>返回</button>
     </div>`;
 
+  root.querySelector('#back')!.addEventListener('click', done);
   root.querySelectorAll<HTMLButtonElement>('.level-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const lv = Number(btn.dataset.level);
@@ -52,14 +54,11 @@ function renderLevelSelect(root: HTMLElement, done: () => void): void {
 
 function renderModeSelect(root: HTMLElement, level: number, done: () => void): void {
   root.innerHTML = `
-    <div class="card">
-      <h2 style="margin:0 0 8px">第 ${level} 档 · ${LADDER_LEVELS[level - 1]} 分钟</h2>
-      <p class="dim" style="margin:0 0 12px">两种模式都可以积累完成次数：</p>
-      <button id="mode-guided" class="mode-btn">引导模式 · 呼吸锚定</button>
-      <p class="dim" style="margin:4px 0 12px">跟随呼吸；离开应用会暂停。</p>
-      <button id="mode-real" class="mode-btn">实战模式 · 真实任务</button>
-      <p class="dim" style="margin:4px 0 12px">完成手边的任务；离开应用会暂停。</p>
-      <button class="secondary" id="back">返回档位</button>
+    <div class="card practice">
+      ${heading('focus', LADDER_LEVELS[level - 1] + ' 分钟', '切出应用或锁屏会暂停')}
+      <button id="mode-real" class="mode-btn">做一件事</button>
+      <button id="mode-guided" class="mode-btn secondary">跟着呼吸</button>
+      <button class="secondary" id="back" data-back>返回档位</button>
     </div>`;
 
   root.querySelector('#mode-guided')!.addEventListener('click', () => startSession(root, level, 'guided', done));
@@ -69,17 +68,16 @@ function renderModeSelect(root: HTMLElement, level: number, done: () => void): v
 
 function renderTaskInput(root: HTMLElement, level: number, done: () => void): void {
   root.innerHTML = `
-    <div class="card">
-      <h2 style="margin:0 0 8px">想做哪件事？</h2>
-      <p class="dim" style="margin:0 0 8px">接下来 ${LADDER_LEVELS[level - 1]} 分钟，我做什么？</p>
-      <input id="task-input" placeholder="例如：精读《xx》第 3 章 / 写周报初稿" style="width:100%" />
-      <div style="margin-top:12px">
+    <div class="card practice">
+      ${heading('note', '这次想做什么？', LADDER_LEVELS[level - 1] + ' 分钟')}
+      <input id="task-input" aria-label="这次想做什么" enterkeyhint="go" placeholder="比如，读两页书（选填）" />
+      <div class="actions">
         <button id="start">开始</button>
-        <button class="secondary" id="back">返回</button>
+        <button class="secondary" id="back" data-back>返回</button>
       </div>
     </div>`;
   const input = root.querySelector<HTMLInputElement>('#task-input')!;
-  input.focus();
+  input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) root.querySelector<HTMLButtonElement>('#start')!.click(); };
   root.querySelector('#start')!.addEventListener('click', () => {
     startSession(root, level, 'real', done, input.value.trim() || '专注任务');
   });
@@ -87,10 +85,11 @@ function renderTaskInput(root: HTMLElement, level: number, done: () => void): vo
 }
 
 export function startSession(root: HTMLElement, level: number, mode: LadderMode, done: () => void, taskNote?: string, customMinutes?: number): void {
-  if (mode === 'guided') ensureCtx();
+  ensureCtx();
   const plannedSec = (customMinutes ?? LADDER_LEVELS[level - 1]!) * 60;
   const startedAt = Date.now();
   const clock = createTrainingClock();
+  localStorage.setItem('focusladder:minutes', String(plannedSec / 60));
   let paused = document.hidden;
   clock.setVisible(!paused);
   let finished = false;
@@ -99,18 +98,18 @@ export function startSession(root: HTMLElement, level: number, mode: LadderMode,
   root.innerHTML = `
     <div class="train-fullscreen">
       ${mode === 'guided' ? '<div class="breath-circle" id="breath-circle"></div>' : ''}
-      <div class="train-timer" id="timer">${Math.floor(plannedSec / 60)}:${String(plannedSec % 60).padStart(2, '0')}</div>
+      ${mode === 'real' ? clockFace('timer', plannedSec / 60 + ':00') : '<div class="train-timer" id="timer"></div>'}
       ${mode === 'guided' ? '<div class="phase-label" id="phase-label"></div>' : ''}
       ${mode === 'real' ? `<div class="dim" id="task-show">${escapeHtml(taskNote ?? '')}</div>` : ''}
       <p class="dim" id="train-hint">${mode === 'guided' ? '跟随呼吸，走神了再轻轻回来。' : '一次只做眼前这件事。'}</p>
       ${pinButton}
-      <button class="secondary" id="quit">提前结束</button>
+      <button class="secondary" id="quit" data-back>提前结束</button>
       <div class="resume-panel" id="resume-panel" ${paused ? '' : 'hidden'} role="status" aria-live="polite">
-        <span class="resume-mark" aria-hidden="true">Ⅱ</span>
-        <h2>刚才离开了一会儿</h2>
-        <p>计时已暂停。把手机放一边，再继续这一小段。</p>
+        <span class="resume-mark" aria-hidden="true"></span>
+        <h2>已暂停</h2>
+        <p>还剩 <b id="left">${plannedSec/60}:00</b>，离开时没有计时。</p>
         <button id="resume-session">回到专注</button>
-        <button class="secondary" id="leave-session">提前结束</button>
+        <button class="secondary" id="leave-session" data-back>提前结束</button>
       </div>
     </div>`;
 
@@ -141,25 +140,32 @@ export function startSession(root: HTMLElement, level: number, mode: LadderMode,
     if (finished || document.hidden || paused) return;
     const remain = Math.max(0, plannedSec - Math.floor(clock.elapsedSec()));
     if (remain === 0) { finish(true); return; }
-    timerEl.textContent = `${Math.floor(remain / 60)}:${String(remain % 60).padStart(2, '0')}`;
+    setClock(timerEl, remain, plannedSec);
   }
 
   root.querySelector('#leave-session')!.addEventListener('click', () => root.querySelector<HTMLButtonElement>('#quit')!.click());
   const panel = root.querySelector<HTMLElement>('#resume-panel')!;
   const resume = root.querySelector<HTMLButtonElement>('#resume-session')!;
+  function showPause(value: boolean): void {
+    panel.hidden = !value;
+    root.querySelectorAll<HTMLElement>('#quit, #pin-app').forEach(button => { button.inert = value; });
+    if (value) resume.focus();
+  }
+  showPause(paused);
   const pause = (): void => {
     if (finished || paused) return;
     if (clock.elapsedSec() >= plannedSec) { finish(true); return; }
     paused = true;
     clock.setVisible(false);
     guide?.pause();
-    panel.hidden = false;
+    root.querySelector('#left')!.textContent = timerEl.textContent;
+    showPause(true);
   };
   const release = guardFocus(root, pause);
   resume.addEventListener('click', () => {
     if (finished || document.hidden) return;
     paused = false;
-    panel.hidden = true;
+    showPause(false);
     clock.setVisible(true);
     guide?.resume();
     updateTimer();
@@ -221,10 +227,11 @@ function renderClosingRitual(root: HTMLElement, session: LadderSession, stage: '
   const duration = (min ? min + ' 分钟' : '') + (sec || !min ? sec + ' 秒' : '');
   root.innerHTML = `
     <section class="card closing focus-end">
+      <div class="end-emblem" aria-hidden="true">${completed ? '✓' : 'Ⅱ'}</div>
       <div class="dim">${completed ? '本次已完成' : '已提前结束'} · 记录已保存</div>
       <h2>专注了 ${duration}</h2>
       <p>${stage === 'quiet' ? '留意一下此刻的感受。' : '放松一下肩膀，看看远处。'}</p>
-      <button id="finish">结束</button>
+      <button id="finish" data-back>结束</button>
       <div id="rating">
         <p class="dim">这次有多专注？（选填）</p>
         <div class="rating-row">

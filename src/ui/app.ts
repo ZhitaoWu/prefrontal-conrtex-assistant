@@ -92,6 +92,25 @@ export function mountApp(root: HTMLElement): void {
   mainEl = document.createElement('main');
   root.appendChild(mainEl);
 
+  // Android 返回键与页面上的返回操作一致，弹层优先；根页面交还系统。
+  window.addEventListener('focusladder:back', event => {
+    const scope = document.getElementById('urge-overlay') ?? mainEl;
+    const back = scope?.querySelector<HTMLButtonElement>('button[data-back]:not([inert])');
+    if (!back) return;
+    event.preventDefault();
+    back.click();
+  });
+
+  // New screens should not inherit an expanded settings panel's scroll offset.
+  new MutationObserver(changes => {
+    if (changes.some(c => c.addedNodes.length)) window.scrollTo(0, 0);
+  }).observe(mainEl, { childList: true });
+  mainEl.addEventListener('toggle', e => {
+    const group = e.target;
+    if (!(group instanceof HTMLDetailsElement) || !group.open) return;
+    const bottom = bar.getBoundingClientRect().top;
+    if (group.getBoundingClientRect().bottom > bottom) group.scrollIntoView({ block: 'start' });
+  }, true);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && mainEl) refreshToday(mainEl);
   });

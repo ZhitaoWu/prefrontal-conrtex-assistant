@@ -13,12 +13,12 @@ test('引导模式：启动界面正确，提前结束记录 abandoned 且不清
   await page.getByRole('button', { name: /专注阶梯/ }).click();
 
   // 档位列表：当前第 1 档高亮；新用户可以直接选任意档位
-  await expect(page.locator('.level-btn.current')).toContainText('第 1 档 · 2 分钟');
+  await expect(page.locator('.level-btn.current')).toHaveAccessibleName('第 1 档 · 2 分钟 · 当前');
   await expect(page.getByRole('button', { name: /第 2 档 · 3 分钟/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /第 7 档 · 25 分钟/ })).toBeEnabled();
 
   await page.getByRole('button', { name: /第 1 档/ }).click();
-  await page.getByRole('button', { name: /引导模式 · 呼吸锚定/ }).click();
+  await page.getByRole('button', { name: /跟着呼吸/ }).click();
 
   // 训练界面：呼吸圆 + 计时器 2:00 + 相位文字
   await expect(page.locator('#breath-circle')).toBeVisible();
@@ -43,7 +43,7 @@ test('实战模式：任务声明与放弃提示文案', async ({ page }) => {
   await page.getByRole('button', { name: '工具', exact: true }).click();
   await page.getByRole('button', { name: /专注阶梯/ }).click();
   await page.getByRole('button', { name: /第 1 档/ }).click();
-  await page.getByRole('button', { name: /实战模式 · 真实任务/ }).click();
+  await page.getByRole('button', { name: /做一件事/ }).click();
   await page.locator('#task-input').fill('精读第三章');
   await page.getByRole('button', { name: '开始', exact: true }).click();
   await expect(page.locator('#task-show')).toHaveText('精读第三章');

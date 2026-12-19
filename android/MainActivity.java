@@ -137,8 +137,9 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (training) page.evaluateJavascript("document.querySelector('#surf-quit, #quit').click()", null);
-        else super.onBackPressed();
+        page.evaluateJavascript("window.dispatchEvent(new Event('focusladder:back', {cancelable:true}))", unhandled -> {
+            if ("true".equals(unhandled) && !isDestroyed() && !isFinishing()) super.onBackPressed();
+        });
     }
 
     public final class BackupFiles {

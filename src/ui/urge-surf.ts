@@ -27,13 +27,15 @@ export function openUrgeSurf(): void {
   overlay.setAttribute('aria-label', '冲动冲浪练习');
   overlay.innerHTML = `
     <div class="card urge-card">
-      <p>先停 90 秒</p>
+      <h2>先停 90 秒</h2>
       <p class="dim">此刻的冲动有多强（0-10）？</p>
       <div class="rating-row">
         ${[2, 4, 6, 8, 10].map(v => `<button class="rate-btn secondary" data-v="${v}">${v}</button>`).join('')}
       </div>
-      <button class="secondary" id="urge-cancel" style="margin-top:10px">先退出</button>
+      <button class="secondary" id="urge-cancel" data-back style="margin-top:10px">先退出</button>
     </div>`;
+  const app = document.getElementById('app')!;
+  app.inert = true;
   document.body.appendChild(overlay);
 
   const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') close(); };
@@ -59,6 +61,7 @@ export function openUrgeSurf(): void {
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('keydown', onTrapFocus);
     overlay.remove();
+    app.inert = false;
     if (restoreTarget?.isConnected) restoreTarget.focus();
   }
   overlay.querySelector('#urge-cancel')!.addEventListener('click', close);
@@ -79,7 +82,7 @@ function startSurf(overlay: HTMLElement, before: number, close: () => void): voi
       <p class="dim" id="surf-hint">跟着呼吸，先不碰手机。</p>
       <button id="surf-resume" hidden>继续呼吸</button>
       ${pinButton}
-      <button class="secondary" id="surf-quit" style="margin-top:10px">结束</button>
+      <button class="secondary" id="surf-quit" data-back style="margin-top:10px">结束</button>
     </div>`;
 
   const circle = overlay.querySelector<HTMLElement>('#surf-circle')!;
@@ -111,7 +114,7 @@ function startSurf(overlay: HTMLElement, before: number, close: () => void): voi
   const release = guardFocus(overlay, () => {
     guide.pause();
     resume.hidden = false;
-    phaseLabel.textContent = '已暂停';
+    phaseLabel.hidden = true;
     hint.textContent = '离开时不计时，准备好再继续。';
     resume.focus();
   });
@@ -119,7 +122,7 @@ function startSurf(overlay: HTMLElement, before: number, close: () => void): voi
     if (document.hidden) return;
     resume.hidden = true;
     hint.textContent = '跟着呼吸，先不碰手机。';
-    phaseLabel.textContent = '';
+    phaseLabel.hidden = false;
     guide.resume();
   });
   function stop(): void {
@@ -145,8 +148,9 @@ function finish(overlay: HTMLElement, before: number, close: () => void): void {
       <div class="rating-row">
         ${[0, 2, 4, 6, 8, 10].map(v => `<button class="rate-btn secondary" data-v="${v}">${v}</button>`).join('')}
       </div>
-      <p class="dim" style="margin-top:8px">如实记录就好。</p>
+      <button class="secondary" id="surf-skip" data-back>跳过记录</button>
     </div>`;
+  overlay.querySelector('#surf-skip')!.addEventListener('click', close);
   overlay.querySelectorAll<HTMLButtonElement>('.rate-btn').forEach(b => {
     b.addEventListener('click', () => {
       const rec: UrgeSurf = { ts: Date.now(), urgeBefore: before, urgeAfter: Number(b.dataset.v) };

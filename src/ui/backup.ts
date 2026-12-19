@@ -1,3 +1,4 @@
+import { dayKey } from '../core/dates';
 declare global {
   interface Window {
     FocusLadderFiles?: { saveJson: (name: string, contents: string) => void };
@@ -5,7 +6,7 @@ declare global {
 }
 
 export function downloadBackup(contents: string, original = false): void {
-  const date = new Date().toISOString().slice(0, 10);
+  const date = dayKey(Date.now());
   const name = `focusladder-${original ? 'original-' : ''}backup-${date}.json`;
   if (window.FocusLadderFiles) {
     window.FocusLadderFiles.saveJson(name, contents);

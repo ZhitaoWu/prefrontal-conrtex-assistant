@@ -251,3 +251,66 @@ test('想刷手机：切后台超过 90 秒仍暂停，点继续后才完成', a
   await page.clock.runFor(80_000);
   await expect(page.locator('#urge-overlay')).toContainText('现在的冲动有多强');
 });
+
+test('首页微调下限、跨页草稿、当天任务明细', async ({page}) => {
+  await seed(page);
+  await page.locator('#shorter').click();
+  await expect(page.locator('#shorter')).toBeDisabled();
+  await page.locator('#task-input').fill('读书 <复习>');
+  await page.locator('[data-tab=train]').click();
+  await page.locator('[data-tab=today]').click();
+  await expect(page.locator('#task-input')).toHaveValue('读书 <复习>');
+  await page.locator('#t-train').click();
+  await page.clock.fastForward(60_000);
+  await page.locator('#finish').click();
+  await expect(page.locator('#task-input')).toHaveValue('');
+  await page.locator('[data-tab=trends]').click();
+  await page.locator('[data-day]').last().click();
+  await expect(page.locator('#day-log')).toContainText('读书 <复习>');
+  await page.locator('[data-day]').first().click();
+  await expect(page.locator('#day-log')).toContainText('没有专注记录');
+});
+
+test('重评返回能看到两步文字，退出后清空', async ({page}) => {
+  await seed(page);
+  await page.locator('[data-tab=train]').click();
+  await page.locator('#go-reappraisal').click();
+  await page.locator('#ra-situation').fill('写作业到半夜');
+  await page.locator('#ra-next').click();
+  await page.locator('#ra-facts').fill('作业量比昨天多');
+  await page.locator('#back').click();
+  await expect(page.locator('#ra-situation')).toHaveValue('写作业到半夜');
+  await page.locator('#ra-next').click();
+  await expect(page.locator('#ra-facts')).toHaveValue('作业量比昨天多');
+  await page.locator('[data-tab=train]').click();
+  await page.locator('#go-reappraisal').click();
+  await expect(page.locator('#ra-situation')).toHaveValue('');
+});
+
+test('睡前练习不把锁屏和几秒钟算作一整分钟', async ({page}) => {
+  await seed(page);
+  await page.locator('[data-tab=train]').click();
+  await page.locator('#go-bedtime').click();
+  await page.locator('.bt-breath').first().click();
+  await page.clock.runFor(5000);
+  await setHidden(page, true);
+  await page.clock.fastForward(240_000);
+  await setHidden(page, false);
+  await expect(page.locator('#bt-resume')).toBeVisible();
+  await page.locator('#bt-quit').click();
+  await expect(page.locator('.closing')).toContainText('不足 1 分钟');
+});
+
+test('离开测量不生成分数，返回能重测', async ({page}) => {
+  await seed(page);
+  await page.locator('[data-tab=trends]').click();
+  await page.locator('#tr-sart').click();
+  await page.locator('#sart-start').click();
+  await page.clock.runFor(1000);
+  await setHidden(page, true);
+  await page.clock.fastForward(100_000);
+  await setHidden(page, false);
+  await expect(page.locator('#sart-retry')).toBeVisible();
+  await page.locator('#sart-skip').click();
+  await expect(page.locator('#tr-sart')).toBeEnabled();
+});

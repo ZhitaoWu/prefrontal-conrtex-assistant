@@ -27,16 +27,17 @@ export function renderMine(root: HTMLElement): void {
   const group = (id: string, name: IconName, label: string): string =>
     `<details class="setting-group" id="${id}"><summary><span class="action-icon">${icon(name)}</span>${label}</summary><div class="setting-body">`;
   root.innerHTML = `
-    <div class="mine-lead"><h1>我的</h1></div>
+    <div class="mine-lead"><h1>我的</h1><span class="dim">仅本机保存</span></div>
     ${group('cues', 'brake', '冲动刹车线索')}
-      <small>保留 4–10 个</small>
+      <small id="cue-status" role="status">保留 4–10 个</small>
       <div id="cue-list" style="margin:8px 0"></div>
       <div style="display:flex; gap:6px">
-        <input id="cue-input" placeholder="添加你最常刷的 App/游戏" style="flex:1"/>
+        <input id="cue-input" aria-label="添加线索" maxlength="16" placeholder="应用或游戏名" style="flex:1"/>
         <button id="cue-add">添加</button>
       </div>
     </div></details>
     ${group('plans', 'plan', '行动计划')}
+      <p role="status" class="dim" id="plan-status"></p>
       <div id="plan-list" style="margin:8px 0"></div>
       <details>
         <summary class="dim">从模板创建</summary>
@@ -55,12 +56,12 @@ export function renderMine(root: HTMLElement): void {
       <div id="audit-list" style="margin-top:8px"></div>
     </div></details>
     ${group('contract', 'note', '写给自己的一句话')}
-      <textarea id="contract-text" rows="2" style="width:100%">${escapeHtml(s.contract?.text ?? '')}</textarea>
+      <textarea id="contract-text" aria-label="写给自己的一句话" rows="2" style="width:100%">${escapeHtml(s.contract?.text ?? '')}</textarea>
       <select id="contract-intensity" style="margin-top:6px">
         <option value="record">仅记录</option>
         <option value="daily">每日提醒（在今日页展示）</option>
       </select>
-      <button id="contract-save" style="margin-top:6px">保存</button>
+      <button id="contract-save" style="margin-top:6px">保存</button> <span id="contract-status" role="status"></span>
     </div></details>
     ${group('lapse-card', 'heart', '失手记录')}
       <div id="lapse-body" style="margin:8px 0"></div>
@@ -71,7 +72,7 @@ export function renderMine(root: HTMLElement): void {
         ? '记录只保存在本机应用内。卸载或清除应用数据会删除记录，想保留请先导出到本机文件夹。'
         : '你的所有记录只存在这台设备的浏览器里。'}</p>
       <button id="export-btn">导出 JSON 备份</button>
-      <button class="secondary" id="import-btn" style="margin-left:8px">导入备份</button>
+      <button class="secondary" id="import-btn">导入备份</button>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none"/>
       <p class="dim" id="import-result" style="margin:6px 0 0"></p>
     </div></details>
@@ -103,7 +104,10 @@ export function renderMine(root: HTMLElement): void {
   root.querySelector('#cue-add')!.addEventListener('click', () => {
     const input = root.querySelector<HTMLInputElement>('#cue-input')!;
     const name = input.value.trim();
-    if (name.length === 0 || getState().cues.length >= 10) return;
+    const status = root.querySelector('#cue-status')!;
+    if (!name) { input.focus(); return; }
+    if (getState().cues.some(c => c.name === name)) { status.textContent = '已有这条线索'; return; }
+    if (getState().cues.length >= 10) { status.textContent = '已满 10 个，删掉一个再添加'; return; }
     commit(st => ({ ...st, cues: [...st.cues, { id: uid(), name }] }));
     input.value = '';
     renderCueList(root);
@@ -116,11 +120,14 @@ export function renderMine(root: HTMLElement): void {
     const actionEl = root.querySelector('#it-action') as HTMLInputElement;
     const trigger = triggerEl.value.trim();
     const action = actionEl.value.trim();
-    if (trigger.length === 0 || action.length === 0) return;
-    commit(st => ({ ...st, ifThenPlans: [...st.ifThenPlans, { id: uid(), trigger, action, active: true, createdAt: Date.now() }] }));
+    if (!trigger || !action) {
+      (trigger ? actionEl : triggerEl).focus();
+      root.querySelector('#plan-status')!.textContent = '请填写触发情境和行动';
+      return;
+    }
+    addPlan(root, trigger, action);
     triggerEl.value = '';
     actionEl.value = '';
-    renderPlanList(root);
   });
 
   // 外观主题
@@ -144,11 +151,14 @@ export function renderMine(root: HTMLElement): void {
     }));
   });
 
+  root.querySelector('#contract-text')!.addEventListener('input', () => { root.querySelector('#contract-status')!.textContent = ''; });
+  root.querySelector('#contract-intensity')!.addEventListener('change', () => { root.querySelector('#contract-status')!.textContent = ''; });
   // 契约
   root.querySelector('#contract-save')!.addEventListener('click', () => {
     const text = (root.querySelector('#contract-text') as HTMLTextAreaElement).value.trim();
     const intensity = (root.querySelector('#contract-intensity') as HTMLSelectElement).value as 'record' | 'daily';
     commit(st => ({ ...st, contract: text.length > 0 ? { text, intensity, createdAt: Date.now() } : null }));
+    root.querySelector('#contract-status')!.textContent = text ? '已保存' : '已清空';
   });
 
   // 导出
@@ -193,10 +203,11 @@ export function renderMine(root: HTMLElement): void {
 function renderCueList(root: HTMLElement): void {
   const cues = getState().cues;
   const el = root.querySelector<HTMLElement>('#cue-list')!;
+  root.querySelector('#cue-status')!.textContent = cues.length < 4 ? '再添加 ' + (4-cues.length) + ' 个可开始练习' : '已添加 ' + cues.length + ' / 10';
   el.innerHTML = cues.length === 0
     ? '<p class="dim">还没有线索。至少 4 个才能开始冲动刹车。</p>'
     : cues.map(c =>
-      `<span class="cue-chip">${escapeHtml(c.name)} <button class="cue-del" data-id="${escapeHtml(c.id)}" title="删除">×</button></span>`,
+      `<span class="cue-chip">${escapeHtml(c.name)} <button class="cue-del" data-id="${escapeHtml(c.id)}" aria-label="删除 ${escapeHtml(c.name)}">×</button></span>`,
     ).join(' ');
 
   el.querySelectorAll<HTMLButtonElement>('.cue-del').forEach(btn => {
@@ -207,7 +218,23 @@ function renderCueList(root: HTMLElement): void {
   });
 }
 
+function addPlan(root: HTMLElement, trigger: string, action: string): void {
+  const existing = getState().ifThenPlans.find(p => p.trigger === trigger && p.action === action);
+  commit(s => ({ ...s, ifThenPlans: existing
+    ? s.ifThenPlans.map(p => p.id === existing.id ? { ...p, active: true } : p)
+    : [...s.ifThenPlans, { id: uid(), trigger, action, active: true, createdAt: Date.now() }],
+  }));
+  root.querySelectorAll<HTMLDetailsElement>('#plans details').forEach(d => { d.open = false; });
+  renderPlanList(root);
+  root.querySelector('#plan-status')!.textContent = existing?.active ? '这条计划已经启用' : '已添加到今日计划';
+  const rows = root.querySelectorAll<HTMLInputElement>('#plan-list input');
+  const selected = existing ? [...rows].find(r => r.dataset.id === existing.id) : rows[rows.length-1];
+  selected?.focus();
+  selected?.scrollIntoView({ block: 'nearest' });
+}
+
 function renderPlanList(root: HTMLElement): void {
+  root.querySelector('#plan-status')!.textContent = '';
   const plans = getState().ifThenPlans;
   const el = root.querySelector<HTMLElement>('#plan-list')!;
   el.innerHTML = plans.length === 0
@@ -215,11 +242,12 @@ function renderPlanList(root: HTMLElement): void {
     : plans.map(p => `
       <div class="plan-row">
         <label><input type="checkbox" data-id="${escapeHtml(p.id)}" ${p.active ? 'checked' : ''}/> ${escapeHtml(p.trigger)}，${escapeHtml(p.action)}</label>
-        <button class="secondary plan-del" data-id="${escapeHtml(p.id)}">删</button>
+        <button class="secondary plan-del" data-id="${escapeHtml(p.id)}">删除</button>
       </div>`).join('');
 
   el.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(cb => {
     cb.addEventListener('change', () => {
+      root.querySelector('#plan-status')!.textContent = cb.checked ? '已添加到今日计划' : '已暂停这条计划';
       commit(s => ({ ...s, ifThenPlans: s.ifThenPlans.map(p => p.id === cb.dataset.id ? { ...p, active: cb.checked } : p) }));
     });
   });
@@ -232,13 +260,12 @@ function renderPlanList(root: HTMLElement): void {
 
   const tpl = root.querySelector<HTMLElement>('#plan-templates')!;
   tpl.innerHTML = IFTHEN_TEMPLATES.map((t, i) =>
-    `<button class="secondary tpl-btn" data-i="${i}">用这条</button> <span class="dim">${escapeHtml(t.trigger)}，${escapeHtml(t.action)}</span><br/>`,
+    `<button class="secondary tpl-btn" data-i="${i}"><span>${escapeHtml(t.trigger)}，<br/><b>${escapeHtml(t.action)}</b></span><span aria-hidden="true">＋</span></button>`,
   ).join('');
   tpl.querySelectorAll<HTMLButtonElement>('.tpl-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const t = IFTHEN_TEMPLATES[Number(btn.dataset.i)]!;
-      commit(s => ({ ...s, ifThenPlans: [...s.ifThenPlans, { id: uid(), trigger: t.trigger, action: t.action, active: true, createdAt: Date.now() }] }));
-      renderPlanList(root);   // 局部刷新
+      addPlan(root, t.trigger, t.action);
     });
   });
 }
@@ -253,8 +280,9 @@ function renderLapseBody(root: HTMLElement): void {
     <div style="margin:8px 0">
       ${TRIGGERS.map(t => `<button class="secondary lapse-btn" data-t="${t.id}">${t.label}</button>`).join(' ')}
     </div>
-    <p class="dim">${restart.rate == null ? '暂无观察满 24 小时的失手记录。' : `失手后 24 小时内重启率：${Math.round(restart.rate * 100)}%（${restart.restarted}/${restart.observed} 条已观察记录）`} 待观察：${restart.pending} 条。最近 ${Math.min(s.lapses.length, 5)} 条：${s.lapses.slice(-5).reverse().map(l => TRIGGERS.find(t => t.id === l.trigger)?.label ?? '?').join('、') || '—'}</p>
-    <p class="dim">重启指失手后重新开始一次训练，提前结束也算；未满 24 小时的记录暂不计入比例。</p>`;
+    ${s.lapses.length ? `<p class="dim">最近 ${Math.min(s.lapses.length,5)} 条：${s.lapses.slice(-5).reverse().map(l => TRIGGERS.find(t => t.id === l.trigger)?.label).join('、')}</p>
+    <p class="dim">${restart.rate == null ? '' : '24 小时内重启率：' + Math.round(restart.rate * 100) + '% · '}待观察：${restart.pending} 条</p>
+    <small class="dim">重新开始训练就算重启，提前结束也算。</small>` : '<p class="dim">选择一次忍不住刷手机的原因。</p>'}`;
   body.querySelectorAll<HTMLButtonElement>('.lapse-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       commit(st => ({ ...st, lapses: [...st.lapses, { ts: Date.now(), trigger: btn.dataset.t as LapseTrigger }] }));
@@ -270,8 +298,8 @@ function renderLapseFeedback(root: HTMLElement, trigger: LapseTrigger): void {
   if (body == null) return;
   body.innerHTML = `
     <p style="margin:8px 0 4px"><b>记下了</b>（${label}）。</p>
-    <p class="dim" style="margin:0 0 10px">失手不是失败。<b>可以在 24 小时内重新开始一次训练，不要求一次做完。</b>现在就从 2 分钟开始？</p>
-    <button id="lapse-restart">现在练 2 分钟</button>
+    <p class="dim" style="margin:0 0 10px">要不要从 2 分钟重新开始？</p>
+    <button id="lapse-restart">选个 2 分钟练习</button>
     <button class="secondary" id="lapse-back">先不了</button>`;
   body.querySelector('#lapse-restart')!.addEventListener('click', () => openLadder(1, 'mine'));
   body.querySelector('#lapse-back')!.addEventListener('click', () => renderLapseBody(root));
@@ -285,9 +313,10 @@ function renderAuditList(root: HTMLElement): void {
   }
   updateCount();
   const el = root.querySelector<HTMLElement>('#audit-list')!;
-  el.innerHTML = items.map(i => `
+  el.innerHTML = items.map((i, index) => `
+    ${items[index-1]?.category !== i.category ? `<h3 class="section-label">${escapeHtml(i.category)}</h3>` : ''}
     <div class="plan-row">
-      <label><input type="checkbox" data-id="${escapeHtml(i.id)}" ${i.done ? 'checked' : ''}/> <span class="dim">[${escapeHtml(i.category)}]</span> ${escapeHtml(i.title)}</label>
+      <label><input type="checkbox" data-id="${escapeHtml(i.id)}" ${i.done ? 'checked' : ''}/> ${escapeHtml(i.title)}</label>
     </div>`).join('');
   el.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(cb => {
     cb.addEventListener('change', () => {

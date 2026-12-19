@@ -46,22 +46,23 @@ export const SCIENCE_SECTIONS: { title: string; body: string; strength: string }
 ];
 
 export function renderScience(root: HTMLElement, done: () => void): void {
+  window.scrollTo(0, 0);
   root.innerHTML = `
+    <div class="page-heading"><h1>科学与边界</h1></div>
     <div>
       ${SCIENCE_SECTIONS.map(sec => `
-        <div class="card">
-          <b>${sec.title}</b> <span class="dim">· ${sec.strength}</span>
-          <p class="dim" style="margin:6px 0 0">${sec.body}</p>
-        </div>`).join('')}
+        <details class="setting-group"><summary>${sec.title}</summary>
+          <p>${sec.body}</p><p class="dim">${sec.strength}</p>
+        </details>`).join('')}
       <div class="card">
         <b>预期管理</b>
-        <p class="dim" style="margin:6px 0 0">两周左右可能出现早期变化（主观感受、走神频率）；八周是一个完整训练周期；巩固以月计。没有"7 天重置"这回事。</p>
+        <p class="dim" style="margin:6px 0 0">练习记录能帮你回顾习惯，不代表注意力一定改善。</p>
       </div>
       <div class="card">
         <b>免责声明</b>
         <p class="dim" style="margin:6px 0 0">本产品是技能训练工具，不诊断、不治疗任何疾病，不用于替代专业医疗或心理帮助。如果你感到持续的强烈困扰，请寻求专业人士帮助。记录保存在本机，不会自动上传。</p>
       </div>
-      <button id="science-back">返回</button>
+      <button id="science-back" data-back>返回</button>
     </div>`;
   root.querySelector('#science-back')!.addEventListener('click', done);
 }

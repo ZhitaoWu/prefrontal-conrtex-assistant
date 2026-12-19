@@ -1,4 +1,6 @@
-﻿// 睡前场景模式（PRODUCT-SPEC 迭代批次 4；总结论 C10：睡前是 84.8% 人群的刚需锚点）
+import { heading } from './practice';
+import { guardFocus } from './focus-guard';
+// 睡前场景模式（PRODUCT-SPEC 迭代批次 4；总结论 C10：睡前是 84.8% 人群的刚需锚点）
 // 三件事：递进式入睡建议（提前 10 分钟，渐进而非一步到位）→ 明日一事（清空大脑）→ 4-7-8 助眠呼吸。
 import { bedtimeAdvice, isEveningNow } from '../core/bedtime';
 import { nightKey } from '../core/dates';
@@ -14,47 +16,40 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
   const advice = bedtimeAdvice(s.bedtimeLogs, now);
   const tonight = s.bedtimeLogs.find(l => l.date === nightKey(now));
 
-  const basisText = advice.basis === 'progressive'
-    ? '比昨晚提前 10 分钟，渐进可持续'
-    : advice.basis === 'floored'
-      ? '不早于 21:30——过度提前反而容易失败'
-      : '从今晚开始，建立你的熄灯节奏';
-
+  function basisText(basis: typeof advice.basis): string {
+    if (basis === 'floored') return '今晚按 21:30 安排就好';
+    if (basis === 'default') return '记下昨晚的时间，调整今晚的建议';
+    const yesterday = getState().bedtimeLogs.some(l => l.date === nightKey(now, -1) && l.actualLightsOut);
+    return yesterday ? '比昨晚提前 10 分钟' : '比前晚提前 10 分钟';
+  }
   root.innerHTML = `
-    <div class="card bedtime-card">
-      <b>🌙 睡前模式</b>
-      <p style="margin:8px 0 4px; font-size:22px; font-weight:600">今晚建议 <span id="bt-advice-time" style="color:#9fc2e2">${advice.adviceHM}</span> 放下手机</p>
-      <p class="dim" id="bt-advice-basis" style="margin:0 0 4px">${basisText}</p>
-    </div>
-
-    <div class="card">
-      <b>记录昨晚</b>
-      <p class="dim" style="margin:6px 0 8px">选好熄灯时间，今晚的建议会随之调整。</p>
-      <div style="display:flex; gap:8px; align-items:center">
+    <section class="card bedtime-card">
+      ${heading('moon', '睡前模式')}
+      <p>今晚建议 <strong id="bt-advice-time">${advice.adviceHM}</strong> 放下手机</p>
+      <div class="dim" id="bt-advice-basis">${basisText(advice.basis)}</div>
+    </section>
+    <section class="card bedtime-actions">
+      <label for="bt-lights">昨晚熄灯</label>
+      <div class="sleep-select">
         <select id="bt-lights">
           <option value="">昨晚熄灯时间…</option>
           ${lightsOptions()}
         </select>
         <span class="dim" id="bt-lights-saved"></span>
       </div>
-    </div>
-
+      <label for="bt-onething">明日一事</label>
+      <input id="bt-onething" placeholder="明早想先做什么？" value="${escapeHtml(tonight?.oneThing ?? '')}"/>
+      <button class="secondary" id="bt-save">写好了，放下</button>
+    </section>
     <div class="card">
-      <b>明日一事</b>
-      <p class="dim" style="margin:6px 0 8px">明天打开首页，就能接着做这件事。</p>
-      <input id="bt-onething" placeholder="明天，我最重要的一件事是……" style="width:100%" value="${escapeHtml(tonight?.oneThing ?? '')}"/>
-      <button class="secondary" id="bt-save" style="margin-top:8px">写好了，放下</button>
-    </div>
-
-    <div class="card">
-      <b>4-7-8 助眠呼吸</b>
-      <p class="dim" style="margin:6px 0 8px">吸气 4 秒、屏息 7 秒、呼气 8 秒。</p>
-      <div>
+      <b>睡前呼吸</b>
+      <p class="dim">吸气 4 秒 · 屏息 7 秒 · 呼气 8 秒</p>
+      <div class="choices">
         ${[3, 5, 10].map(m => `<button class="mode-btn bt-breath" data-m="${m}">${m} 分钟</button>`).join('')}
       </div>
     </div>
 
-    <div style="text-align:center"><button class="secondary" id="bt-done">返回</button></div>
+    <div style="text-align:center"><button class="secondary" id="bt-done" data-back>返回</button></div>
   `;
 
   // 昨晚熄灯记录
@@ -77,11 +72,7 @@ export function renderBedtime(root: HTMLElement, done: () => void): void {
       return { ...st, bedtimeLogs: logs };
     });
     const nextAdvice = bedtimeAdvice(getState().bedtimeLogs, now);
-    const nextBasis = nextAdvice.basis === 'progressive'
-      ? '比昨晚提前 10 分钟，渐进可持续'
-      : nextAdvice.basis === 'floored'
-        ? '不早于 21:30——过度提前反而容易失败'
-        : '从今晚开始，建立你的熄灯节奏';
+    const nextBasis = basisText(nextAdvice.basis);
     root.querySelector<HTMLElement>('#bt-advice-time')!.textContent = nextAdvice.adviceHM;
     root.querySelector<HTMLElement>('#bt-advice-basis')!.textContent = nextBasis;
     root.querySelector<HTMLElement>('#bt-lights-saved')!.textContent = '已记录';
@@ -126,7 +117,7 @@ function lightsOptions(): string {
 function startBreath(root: HTMLElement, minutes: number, done: () => void): void {
   ensureCtx();
   const totalSec = minutes * 60;
-  const startedAt = Date.now();
+  let activeSeconds = 0;
   let finished = false;
 
   root.innerHTML = `
@@ -135,7 +126,8 @@ function startBreath(root: HTMLElement, minutes: number, done: () => void): void
       <div class="phase-label" id="bt-phase"></div>
       <div class="train-timer" id="bt-timer">${minutes}:00</div>
       <p class="dim">灯光调暗，躺着也可以做。</p>
-      <button class="secondary" id="bt-quit">结束本次</button>
+      <button id="bt-resume" hidden>继续呼吸</button>
+      <button class="secondary" id="bt-quit" data-back>结束本次</button>
     </div>`;
 
   const circle = root.querySelector<HTMLElement>('#bt-circle')!;
@@ -153,6 +145,7 @@ function startBreath(root: HTMLElement, minutes: number, done: () => void): void
       phaseLabel.classList.add('phase-fade');
     },
     (elapsed) => {
+      activeSeconds = Math.min(totalSec, elapsed);
       const remain = totalSec - elapsed;
       const m = Math.floor(Math.max(remain, 0) / 60);
       const sec = String(Math.max(remain, 0) % 60).padStart(2, '0');
@@ -161,6 +154,17 @@ function startBreath(root: HTMLElement, minutes: number, done: () => void): void
     },
     SLEEP_PHASES, // 4-7-8 助眠节律
   );
+  const resume = root.querySelector<HTMLButtonElement>('#bt-resume')!;
+  const release = guardFocus(root, () => {
+    guide.pause();
+    resume.hidden = false;
+    phaseLabel.hidden = true;
+  });
+  resume.onclick = () => {
+    resume.hidden = true;
+    phaseLabel.hidden = false;
+    guide.resume();
+  };
   guide.start();
 
   root.querySelector('#bt-quit')!.addEventListener('click', () => finish());
@@ -169,8 +173,9 @@ function startBreath(root: HTMLElement, minutes: number, done: () => void): void
     if (finished) return;
     finished = true;
     guide.stop();
-    const winddownMin = Math.max(1, Math.round((Date.now() - startedAt) / 60_000));
-    commit(st => {
+    release();
+    const winddownMin = Math.floor(activeSeconds / 60);
+    if (winddownMin > 0) commit(st => {
       const key = nightKey(new Date());   // 同一夜统一键
       const logs = [...st.bedtimeLogs];
       const idx = logs.findIndex(l => l.date === key);
@@ -180,8 +185,8 @@ function startBreath(root: HTMLElement, minutes: number, done: () => void): void
     });
     root.innerHTML = `
       <div class="card closing">
-        <p style="font-size:20px; margin:8px 0">呼吸结束。手机放到床够不着的地方吧——这是今晚最重要的一步。</p>
-        <p class="dim" style="margin:0 0 12px">已记录 ${winddownMin} 分钟助眠练习。晚安。</p>
+        <p style="font-size:20px; margin:8px 0">手机放到床够不着的地方吧。</p>
+        <p class="dim" style="margin:0 0 12px">${winddownMin ? '已记录 ' + winddownMin + ' 分钟助眠练习。' : '本次不足 1 分钟，未计入记录。'}</p>
         <button id="bt-finish">晚安</button>
       </div>`;
     root.querySelector('#bt-finish')!.addEventListener('click', done);

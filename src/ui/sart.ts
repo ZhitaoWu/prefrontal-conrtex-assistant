@@ -1,3 +1,4 @@
+import { heading, rulePair, listenForTrials } from './practice';
 // 每日 90 秒 SART 状态测量（PRODUCT-SPEC §3.6）
 // 定位文案已内建："这是状态测量，不是能力考试"（总结论 C9：测量与训练分离）。
 
@@ -15,12 +16,12 @@ const ISI_MS = 150;
 
 export function renderSart(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResult | null) => void }): void {
   root.innerHTML = `
-    <div class="card">
-      <h2 style="margin:0 0 8px">${opts.isBaseline ? '基线测量' : '今日状态测量'} · 90 秒</h2>
-      <p class="dim" style="margin:0 0 8px">数字一个一个出现：<b>不是 3 → 按空格（或点击）；是 3 → 不按。</b></p>
-      <p class="dim" style="margin:0 0 12px">这是状态测量，不是能力考试。分数波动是正常的，我们只看趋势。</p>
+    <div class="card practice">
+      ${heading('measure', (opts.isBaseline ? '基线测量' : '今日状态测量') + ' · 90 秒')}
+      ${rulePair('其他数字', '3')}
+      <p class="dim">点击屏幕或按空格作答。离开应用会结束测量。</p>
       <button id="sart-start">开始</button>
-      <button class="secondary" id="sart-back">稍后再说</button>
+      <button class="secondary" id="sart-back" data-back>稍后再说</button>
     </div>`;
   root.querySelector('#sart-back')!.addEventListener('click', () => opts.done(null));
   root.querySelector('#sart-start')!.addEventListener('click', () => run(root, opts));
@@ -39,20 +40,17 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
 
   root.innerHTML = `
     <div class="train-fullscreen">
-      <div class="dim" id="sart-progress"></div>
+      <div class="dim" id="sart-progress"></div><progress max="78" value="0"></progress>
       <div class="sart-digit" id="sart-digit"></div>
-      <p class="dim">非 3 → 空格/点击 · 3 → 不按</p>
-      <button class="secondary" id="sart-quit">结束</button>
+      <p class="dim">看到 3 停一下，其他数字点一下</p>
+      <button class="secondary" id="sart-quit" data-back>结束</button>
     </div>`;
 
   const digitEl = root.querySelector<HTMLElement>('#sart-digit')!;
   const progressEl = root.querySelector<HTMLElement>('#sart-progress')!;
   root.querySelector('#sart-quit')!.addEventListener('click', () => { cancelled = true; finish(); });
 
-  document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space') { e.preventDefault(); currentListener?.(); }
-  }, { signal: ac.signal });
-  document.addEventListener('pointerdown', () => currentListener?.(), { signal: ac.signal });
+  listenForTrials(ac.signal, () => currentListener?.(), () => { cancelled = true; finish(); });
 
   let i = 0;
   let stimulusTimer: number | undefined;
@@ -62,6 +60,7 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
     if (i >= trials.length) { finish(); return; }
     const t = trials[i]!;
     progressEl.textContent = `${i + 1} / ${trials.length}`;
+    root.querySelector('progress')!.value = i+1;
     digitEl.textContent = String(t.digit);
     digitEl.classList.toggle('nogo', t.isNoGo);
     shownAt = performance.now();
@@ -87,14 +86,13 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
     if (intervalTimer != null) window.clearTimeout(intervalTimer);
     ac.abort();   // 移除本会话的全部监听
     // 只有完整完成所有试次才保存，避免半程分数混入每日趋势。
-    if (responses.length < trials.length) {
+    if (cancelled || responses.length < trials.length || !responses.some(r => r.rtMs !== null)) {
       root.innerHTML = `
         <div class="card">
           <h2 style="margin:0 0 8px">本次未完成</h2>
-          <p class="dim" style="margin:0 0 12px">测量需要完整做完才会记录。此次结果不会计入趋势，也不会占用今日测量机会。</p>
-          <p class="dim" style="margin:0 0 12px">可以现在重新测量，也可以稍后再说。</p>
+          <p class="dim" style="margin:0 0 12px">中途离开或全程没有作答，不会保存分数。今天还可以重新测量。</p>
           <button id="sart-retry">重新测量</button>
-          <button class="secondary" id="sart-skip">稍后再说</button>
+          <button class="secondary" id="sart-skip" data-back>稍后再说</button>
         </div>`;
       root.querySelector('#sart-retry')!.addEventListener('click', () => run(root, opts));
       root.querySelector('#sart-skip')!.addEventListener('click', () => opts.done(null));
@@ -115,15 +113,14 @@ function run(root: HTMLElement, opts: { isBaseline?: boolean; done: (r: SartResu
       commit(s => ({ ...s, sart: [...s.sart, result] }));
     }
     root.innerHTML = `
-      <div class="card">
-        <h2 style="margin:0 0 8px">测量完成</h2>
-        <ul>
-          <li>状态分：<b>${result.score}</b>（0-100，只看趋势）</li>
-          <li>对"3"误按（走神信号）：<b>${result.commissionErrors}</b> 次</li>
-          <li>反应时波动：<b>${result.rtVariabilityMs} ms</b></li>
-        </ul>
-        <p class="dim">单一测量说明不了什么，连续 7 天的曲线才可以。</p>
-        <button id="sart-ok">好的</button>
+      <div class="card practice report">
+        ${heading('measure', '测量完成')}
+        <div class="score"><strong>${result.score}</strong>状态分 · 满分 100</div>
+        <div class="metric-line">看到 3 时误按<b>${result.commissionErrors} 次</b></div>
+        <div class="metric-line">漏按其他数字<b>${result.omissions} 次</b></div>
+        <div class="metric-line">反应时间波动<b>${result.rtVariabilityMs} ms</b></div>
+        <p class="dim">分数只反映本次测量表现。</p>
+        <button id="sart-ok" data-back>好的</button>
       </div>`;
     root.querySelector('#sart-ok')!.addEventListener('click', () => opts.done(result));
   }

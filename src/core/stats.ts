@@ -10,7 +10,7 @@ export function rolling7Completion(sessions: LadderSession[], now: Date): number
   const windowKeys = new Set(dayKeysEnding(now, 7));
   const doneDays = new Set<string>();
   for (const s of sessions) {
-    if (s.status === 'completed' && windowKeys.has(dayKey(s.startedAt))) doneDays.add(dayKey(s.startedAt));
+    if (s.startedAt <= now.getTime() && s.status === 'completed' && windowKeys.has(dayKey(s.startedAt))) doneDays.add(dayKey(s.startedAt));
   }
   return doneDays.size / 7;
 }
@@ -70,7 +70,7 @@ export interface UrgeSurfSummary {
 /** 冲动冲浪轨迹摘要（内在反馈：让用户看到"冲动会落下去"属于自己的数据） */
 export function urgeSurfSummary(surfs: UrgeSurf[], now: Date, days: number): UrgeSurfSummary {
   const lo = dayKeysEnding(now, days)[0]!;
-  const inWindow = surfs.filter(s => dayKey(s.ts) >= lo);
+  const inWindow = surfs.filter(s => s.ts <= now.getTime() && dayKey(s.ts) >= lo);
   if (inWindow.length === 0) return { count: 0, avgDrop: 0, effectiveRate: 0 };
   const drops = inWindow.map(s => s.urgeBefore - s.urgeAfter);
   const effective = drops.filter(d => d > 0).length;

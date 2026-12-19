@@ -52,7 +52,7 @@ test('睡前模式：明日一事与助眠呼吸完整流程', async ({ page }) 
   // 4-7-8 助眠呼吸（3 分钟档）：夜空界面 + 相位文字，提前结束记录
   await page.getByRole('button', { name: '3 分钟' }).click();
   await expect(page.locator('#bt-phase')).toContainText('吸气');
-  await page.waitForTimeout(2500);
+  await page.clock.runFor(61_000);
   await page.locator('#bt-quit').click();
   await expect(page.getByText(/已记录 1 分钟助眠练习/)).toBeVisible();
   await expect(page.getByText('手机放到床够不着的地方吧')).toBeVisible();

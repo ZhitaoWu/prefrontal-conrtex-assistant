@@ -231,3 +231,39 @@ test('有效冲动刹车保存本次时长和下一次建议，刷新后仍可�
   await page.reload();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('focusladder:state')!).data.gonogo)).toEqual(results);
 });
+
+test('重复选择计划模板只启用一条，收起模板并回到对应计划', async ({ page }) => {
+  await seed(page);
+  await page.locator('[data-tab=mine]').click();
+  await page.locator('#plans > summary').click();
+  for (let i = 0; i < 2; i++) {
+    await page.getByText('从模板创建').click();
+    await page.locator('.tpl-btn').first().click();
+    await expect(page.locator('#plan-list input')).toBeFocused();
+    await expect(page.locator('#plan-list input')).toBeChecked();
+    await expect(page.locator('.tpl-btn').first()).toBeHidden();
+  }
+  await page.locator('[data-tab=today]').click();
+  await expect(page.getByText('今日计划 · 1 条')).toBeVisible();
+});
+
+test('系统返回先关闭弹层，再返回工具；暂停时走提前结束确认', async ({ page }) => {
+  await seed(page);
+  const back = () => page.evaluate(() => window.dispatchEvent(new Event('focusladder:back', { cancelable: true })));
+  await page.locator('[data-tab=train]').click();
+  await page.locator('#t-sart').click();
+  await page.locator('#urge-fab').click();
+  expect(await back()).toBe(false);
+  await expect(page.locator('#urge-fab')).toBeFocused();
+  await expect(page.locator('#sart-start')).toBeVisible();
+  expect(await back()).toBe(false);
+  await expect(page.locator('#t-sart')).toBeVisible();
+  expect(await back()).toBe(true);
+  await page.locator('[data-tab=today]').click();
+  await page.locator('#t-train').click();
+  await page.evaluate(() => window.dispatchEvent(new Event('focusladder:pause')));
+  await expect(page.locator('#resume-session')).toBeFocused();
+  page.once('dialog', dialog => dialog.accept());
+  expect(await back()).toBe(false);
+  await expect(page.locator('#finish')).toBeVisible();
+});

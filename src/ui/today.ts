@@ -8,6 +8,9 @@ import { escapeHtml } from './escape';
 import { getTodayUsageSec } from './usage';
 import { shouldShowUsageCard } from '../core/usage';
 
+// Keep the draft when checking another tab, but never persist it or carry it to the next day.
+let draft: { day: string; value: string } | undefined;
+
 function period(now: Date): string {
   return dayKey(now.getTime()) + (isEveningNow(now) ? '-night' : '-day');
 }
@@ -29,7 +32,7 @@ export function renderToday(root: HTMLElement): void {
   const completed = s.ladderSessions.filter(x => x.status === 'completed' && dayKey(x.startedAt) === today);
   const total = completed.reduce((sum, x) => sum + x.actualSec, 0);
   const previousNight = nightKey(now, -1);
-  const plan = !evening && !completed.length ? s.bedtimeLogs.find(x => x.date === previousNight)?.oneThing : '';
+  const plan = draft?.day === today ? draft.value : !evening && !completed.length ? s.bedtimeLogs.find(x => x.date === previousNight)?.oneThing : '';
   const plans = s.ifThenPlans.filter(p => p.active);
   const title = evening ? '今晚，慢慢放下手机' : completed.length ? '今天已完成 ' + Math.round(total / 60) + ' 分钟'
     : plan ? '从昨晚写下的事开始' : '先做一件小事';
@@ -55,7 +58,13 @@ export function renderToday(root: HTMLElement): void {
       </div>
       </div>
       <div class="duration-picker">
-        <div class="duration-readout"><label for="minute-range" class="duration-title">专注时长</label><strong><output for="minute-range" id="minute-count">${minutes}</output> <small>分钟</small></strong></div>
+        <div class="duration-readout"><label for="minute-range" class="duration-title">专注时长</label>
+          <div class="stepper">
+            <button id="shorter" aria-label="减少一分钟" ${minutes === 1 ? 'disabled' : ''}>−</button>
+            <strong><output for="minute-range" id="minute-count">${minutes}</output> <small>分钟</small></strong>
+            <button id="longer" aria-label="增加一分钟" ${minutes === 120 ? 'disabled' : ''}>+</button>
+          </div>
+        </div>
         <input type="range" id="minute-range" min="1" max="120" value="${minutes}" style="--progress:${(minutes-1)/119*100}%"/>
         <div class="duration-presets">${presets.map(m => `<button data-minutes="${m}" aria-pressed="${m === minutes}">${m} 分</button>`).join('')}</div>
       </div>
@@ -75,9 +84,15 @@ export function renderToday(root: HTMLElement): void {
 
   const task = root.querySelector<HTMLInputElement>('#task-input');
   const range = root.querySelector<HTMLInputElement>('#minute-range')!;
+  const shorter = root.querySelector<HTMLButtonElement>('#shorter')!;
+  const longer = root.querySelector<HTMLButtonElement>('#longer')!;
+  shorter.onclick = () => select(minutes - 1);
+  longer.onclick = () => select(minutes + 1);
   const choices = root.querySelectorAll<HTMLButtonElement>('[data-minutes]');
   function select(value: number): void {
     minutes = value;
+    shorter.disabled = minutes === 1;
+    longer.disabled = minutes === 120;
     range.value = String(minutes);
     range.style.setProperty('--progress', (minutes-1)/119*100 + '%');
     range.setAttribute('aria-valuetext', minutes + ' 分钟');
@@ -89,7 +104,11 @@ export function renderToday(root: HTMLElement): void {
   range.addEventListener('input', () => select(range.valueAsNumber));
   choices.forEach(btn => btn.addEventListener('click', () => select(Number(btn.dataset.minutes))));
   const level = (): number => Math.max(1, LADDER_LEVELS.filter(m => m <= minutes).length);
-  const start = (): void => startSession(root, level(), 'real', done, task?.value.trim() || '专注任务', minutes);
+  task?.addEventListener('input', () => { draft = { day: today, value: task.value }; });
+  const start = (): void => {
+    draft = undefined;
+    startSession(root, level(), 'real', done, task?.value.trim() || '专注任务', minutes);
+  };
   task?.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
